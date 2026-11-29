@@ -137,6 +137,16 @@ function Progression.AddXP(player, amount, biomeKey)
 	end
 end
 
+-- Removes a fraction of the XP progress inside the current stage. Never drops a stage.
+function Progression.RemoveXP(player, fraction)
+	local data = DataService.Get(player)
+	if not data then return end
+	local s = Config.Stages[stageFromXP(data.XP)]
+	local progress = data.XP - s.XP
+	data.XP -= progress * math.clamp(fraction, 0, 1)
+	publish(player)
+end
+
 function Progression.AddKill(player)
 	local data = DataService.Get(player)
 	if not data then return end

@@ -3,6 +3,7 @@ local Modules = script.Parent:WaitForChild("Modules")
 local DataService = require(Modules.DataService)
 local Progression = require(Modules.Progression)
 local OrbService = require(Modules.OrbService)
+local CombatService = require(Modules.CombatService)
 
 Players.PlayerAdded:Connect(function(player)
 	task.spawn(Progression.SetupPlayer, player)
@@ -31,3 +32,4 @@ task.spawn(function()
 end)
 
 OrbService.Start()
+CombatService.Start()
