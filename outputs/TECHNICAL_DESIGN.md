@@ -1,74 +1,109 @@
 # PRIMAL SHIFT — Technical Design
 
 **Owner:** Claude (Technical Director)
-**Last updated:** 2026-11-29
-**Scope:** Implementation state of the Roblox place `Place1`. Creative intent lives in `GAME_BIBLE.md`.
+**Last updated:** 2026-11-29 (Batch 2: combat)
+**Scope:** Implementation state of the Roblox place `Place1`. Creative intent lives in `outputs/GAME_BIBLE.md`.
 
 ## Status labels
 - **Built:** implemented in Studio
 - **Verified:** observed working in a playtest
-- **Stubbed / Deferred:** not implemented
+- **Deferred:** not implemented
 
 ## Architecture
 
 | Location | Name | Purpose |
 | --- | --- | --- |
-| ReplicatedStorage | `Config` (ModuleScript) | All tuning: stages, mutations, biomes, orb values |
-| ReplicatedStorage/Remotes | `EvolveNotice` (RemoteEvent) | Server → client evolution/mutation popup |
-| ServerScriptService | `Main` (Script) | Bootstraps players, autosave (60s), BindToClose save, starts orbs |
+| ReplicatedStorage | `Config` (ModuleScript) | All tuning: stages, mutations, biomes, orb values, combat |
+| ReplicatedStorage/Remotes | `EvolveNotice`, `Bite`, `CombatFeedback` (RemoteEvents) | Evolution popup; client bite request; combat feedback to clients |
+| ServerScriptService | `Main` (Script) | Bootstraps players, autosave, orbs, combat |
 | ServerScriptService/Modules | `DataService` | DataStore load/save, in-memory cache |
-| | `Progression` | XP, stage from XP, mutation roll, affinity, stats, character setup, leaderstats, attributes |
-| | `CreatureVisual` | Builds the placeholder creature from primitives per stage/mutation/affinity |
-| | `OrbService` | Spawns orbs per biome, server-side collection loop (10 Hz), respawn |
-| StarterPlayerScripts | `HUD` (LocalScript) | Stage/XP bar, mutation, affinity, evolve toast, camera zoom |
-| Workspace | `Arena` (static), `Orbs` (runtime) | Biome discs and rims; orb parts |
+| | `Progression` | XP, stage, mutation roll, affinity, stats, character setup, leaderstats, attributes, XP removal |
+| | `CreatureVisual` | Placeholder creature built from primitives |
+| | `OrbService` | Orb spawning and server-side collection |
+| | `CombatService` | Bite validation, damage, kill credit and XP, spawn shield |
+| StarterPlayerScripts | `HUD`, `CombatClient` (LocalScripts) | Stage/XP HUD; health bar, bite input, combat feedback |
 
-Design rule: **the server owns all progression.** The client only reads Player attributes (`XP`, `Stage`, `StageName`, `StageXP`, `NextXP`, `Mutation`, `Affinity`) and never sends XP or stats.
+Design rule: **the server owns all progression and combat.** Clients send only a parameterless "bite" request; the server chooses the target and computes everything. Clients never send targets, damage or XP.
+
+## Combat (Batch 2)
+
+**Bite validation** (`CombatService.onBite`), in order:
+1. Per-player cooldown (0.6s, server clock, 10% tolerance); spam is dropped silently.
+2. Attacker alive and fully set up (has Stage attribute, character, humanoid).
+3. Target search over all other living players. Reach = `BiteReach (4)` + attacker radius + target radius, where radius = `1.2 x stage Scale`, measured between root parts. Reach therefore grows with creature size; this replaces the human-sized hitbox for combat.
+4. Stage-gap rule: stages differing by `StageGap (3)` or more cannot fight, in either direction. If the only in-range targets are gap-blocked, the attacker gets "Too far apart to fight!".
+5. Spawn-shielded targets are skipped, with "Target is protected!" feedback if they were the only ones in reach.
+6. Nearest valid target takes `Bite x (1 - Defense)` damage via `Humanoid:TakeDamage`. Bite and Defense come from `Progression.GetStats` (stage + mutation + affinity).
+
+**Kill credit:** the victim's character records `LastAttacker` and `LastHitTime`. On death, the last attacker gets credit if the hit was within `KillCredit (10s)`.
+
+**Kill XP and anti-farming**
+- XP = `KillXPPerStage (30) x victim stage x multiplier`.
+- Multiplier: 1.0 if the victim is the same stage or higher; 0.6 if one stage below the killer; 0.25 if two or more below.
+- The same victim killed again within `RepeatKillWindow (120s)` pays 0 XP (the kill still counts on the leaderboard).
+- The stage-gap rule already prevents farming much smaller players.
+- Kill XP goes through `AddXP`, so the killer's mutation XP multiplier applies.
+
+**Death and respawn:** respawn in 4s. `DeathXPLoss` is 0, so no XP or stage is lost (per the creative handoff). If it is raised, it removes that fraction of the XP progress inside the current stage and can never drop a stage. Mutation and affinity are never lost.
+
+**Spawn shield:** 3s `ForceField` on every spawn. It ends immediately if the shielded player bites, so it cannot be used to attack safely.
+
+**Feedback:** hit number for the attacker, red vignette for the victim, a short neon flash at the hit, and messages for blocked / shielded / kill. Distinct cues are kept short.
+
+**Input:** F, mouse click, or the automatic on-screen BITE button on mobile.
 
 ## Data model
 DataStore `PrimalShiftData_v1`, key `P_<UserId>`:
 `{ XP, Kills, Mutation, Affinity, Orbs = {Cradle, Volcano, Ice, Storm} }`
-- A failed load sets an in-memory `_noSave` flag so defaults never overwrite real saved data.
-- Stage is derived from XP and is not stored.
-- Persistence only works once the place is published to Roblox and Studio API access is enabled.
+- A failed load sets an in-memory `_noSave` flag so defaults never overwrite saved data. Stage is derived from XP.
+- Persistence only works once the place is published and Studio API access is enabled.
+- Batch 2 did not change the save schema.
 
-## Systems
+## System status
 
-| System | State | Notes |
-| --- | --- | --- |
-| Evolution ladder (8 stages) | Built, partly verified | Single config table; Spark → Drifter verified |
-| Orb collection | Built, verified | Radius grows with creature scale; 125 orbs; 8s respawn |
-| Mutation roll | Built, not verified in play | Rolled at evolve only while the player has none; exclusive chances 0.1 / 1 / 5%; **permanent in the save** |
-| Mutation effects | Built | XP multiplier on orb XP; small speed/bite bonuses in `GetStats` |
-| Biome affinity | Built, verified once | Computed at evolve from lifetime orb counts; needs 10+ orbs in one biome; ties keep the current value; cosmetic tint plus tiny bonus (Bite / Defense / Speed +3%) |
-| Creature visuals | Placeholder | Glowing sphere, eyes, spikes from stage 3, mutation particles/outline. Not yet stage-specific silhouettes |
-| HUD and leaderboard | Built | Leaderboard: Stage, Kills, XP |
-| Saving | Built, **not tested** | Needs published place |
-| Bite combat, stage-gap rule | **Not built** | Next batch. `Progression.GetStats` already returns Bite and Defense |
-| Kill XP, death penalty, spawn protection | **Not built** | Next batch |
-| Hollow King boss, orb surge events | **Not built** | Batch 3 |
+| System | State |
+| --- | --- |
+| 8-stage ladder, orbs, XP | Built, verified (single player) |
+| Mutations, biome affinity | Built; first evolution and affinity verified; mutation visuals unverified |
+| Bite combat rules | Built; rules unit-tested (see below) |
+| Kill XP, anti-farming, kill credit | Built; XP formula unit-tested; **end-to-end kill not yet tested with two players** |
+| Spawn shield, respawn | Built, verified |
+| Health bar, bite input, feedback UI | Built; UI existence and remote firing verified |
+| Saving | Built, **not tested** (needs published place) |
+| Stage-specific creature silhouettes | Deferred (still placeholders) |
+| Hollow King boss, orb surge event | Deferred (Batch 3) |
+
+## Tests run
+**Unit tests** (server context, `ChooseTarget` and `KillXP`, 15/15 passed): same stage in reach; out of reach; gap 2 allowed; gap 3 blocked in both directions; protected target; nearest target chosen; a valid target is found alongside a blocked one; reach grows with size (stage 6 hits at 14 studs, not 16); kill XP at equal, higher, one-below and two-below victims; repeat kill pays 0.
+
+**Live single-player playtest:** no Output errors; death, 4s respawn, shield present on respawn and gone after 3s; no XP or stage lost on death; CombatUI built with a working health bar; parameterless bite and spam fired with no errors and no target.
+
+**Not yet run (needs 2+ players):** real bite damage, kill credit and XP, blocked and shielded messages, repeat-kill rule over real time. In Studio: Test tab → Clients and Servers → Start with 2 players.
 
 ## Technical decisions
-1. One config-driven stage system; no per-stage logic branches.
-2. Orb pickup is a server-side radius query, not `Touched`, so large creatures collect fairly.
-3. Mutation XP multiplier applies to orb XP only, per the creative proposal.
-4. Biome config keys (`Volcano`, `Ice`, `Storm`) are internal IDs and stay stable; player-facing names come from `DisplayName`, so renaming is a one-line change.
-5. The default avatar is hidden and replaced by a welded creature model; the humanoid is not scaled.
+1. One config-driven stage system; combat numbers are all in `Config.Combat`.
+2. Target selection is server-side (nearest valid target); the client never names a target.
+3. Combat rules are pure functions (`ChooseTarget`, `KillXP`) so they can be tested without multiple players.
+4. Biome internal IDs (`Volcano`, `Ice`, `Storm`) stay stable; display names are now Cinderfall, Rimeglass, Thunderreach (Cradle stays a neutral hub), per the creative handoff.
+5. Humanoid hitbox is unscaled; combat reach uses creature size.
+
+## Answers to the creative handoff's questions
+- **Are range and cooldown enough for server validation?** Yes. Range uses creature size, cooldown is enforced on the server clock, and `GetStats` already provides Bite and Defense. Not yet checked: behavior under real network latency; the 10% cooldown tolerance is the only slack.
+- **Anti-farming rule:** weaker-victim XP scaling, a 120s repeat-victim zero-XP window, and the stage-gap block.
+- **Studio tests for combat and respawn:** the unit tests above plus a 2-player local server session (checklist above).
 
 ## Known issues and risks
-- **Hitbox mismatch:** the invisible humanoid stays human-sized while the creature grows. Combat will use creature-size-based range checks.
-- No arena boundary; players can walk off the baseplate.
-- The orb loop scans per player at 10 Hz. This is fine at MVP size, but should be re-measured with a full server.
-- Tested so far: single player, first evolution, affinity, HUD attributes, no Output errors. Not tested: later stages, mutation visuals, multiplayer, save/load, mobile UI.
-- Arena layout: Cradle is a neutral hub (no affinity bonus), plus three biome zones. This does not yet match the four-region idea in `GAME_BIBLE.md` (Rootwake, Cinderfall, Rimeglass, Thunderreach).
+- Real PvP feel (TTK, bite range, balance) is untested. Equal-stage fights are about 9-10 bites, around 6 seconds, which is a first guess.
+- No arena boundary yet.
+- Orb loop and combat have not been load-tested with a full server.
+- Mobile layout untested. The bite button uses Roblox's default placement.
 
-## Open technical questions
-1. Death penalty: XP loss percentage, or stage loss, or none?
-2. Kill XP formula (proposed: scaled by victim stage).
-3. Whether Cradle becomes Rootwake (a nature biome with a bonus) or stays a neutral hub.
-4. Mutation persistence boundary is moot until rebirth exists. It is currently permanent across the whole save.
+## Open decisions
+1. Tune `DeathXPLoss` after playtesting (creative recommendation: only add a capped loss if orb farming needs risk).
+2. Whether Cradle stays neutral or becomes Rootwake (Game Bible still lists four biomes).
+3. Mutation persistence boundary matters only once rebirth exists.
 
 ## Next steps
-1. Batch 2: server-validated bite, cooldown, range, stage-gap rule (3+ stages apart blocks fights), kill XP, death/respawn protection, health bar.
-2. Visual pass: per-stage silhouettes from the `GAME_BIBLE.md` briefs, still built from primitives.
-3. Batch 3: The Hollow King and the boss framework, orb surge event.
+1. 2-player playtest of combat (Game Director), then balance pass.
+2. Visual pass: per-stage silhouettes from the Game Bible briefs.
+3. Batch 3: The Hollow King and the boss framework, orb surge event, arena boundary.

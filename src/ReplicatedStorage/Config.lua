@@ -25,12 +25,27 @@ Config.Mutations = {
 -- Biome zones. Bonus = tiny affinity bonus applied after evolving.
 Config.Biomes = {
 	Cradle  = {DisplayName = "Cradle",   Position = Vector3.new(0, 0, 0),     Radius = 50, Color = Color3.fromRGB(110, 255, 150), OrbXP = 5, OrbCount = 35},
-	Volcano = {DisplayName = "Volcanic", Position = Vector3.new(0, 0, -110),  Radius = 55, Color = Color3.fromRGB(255, 110, 40),  OrbXP = 7, OrbCount = 30, Bonus = {Bite = 0.03}},
-	Ice     = {DisplayName = "Frozen",   Position = Vector3.new(-95, 0, 55),  Radius = 55, Color = Color3.fromRGB(140, 220, 255), OrbXP = 7, OrbCount = 30, Bonus = {Defense = 0.03}},
-	Storm   = {DisplayName = "Storm",    Position = Vector3.new(95, 0, 55),   Radius = 55, Color = Color3.fromRGB(255, 230, 80),  OrbXP = 7, OrbCount = 30, Bonus = {Speed = 0.03}},
+	Volcano = {DisplayName = "Cinderfall", Position = Vector3.new(0, 0, -110),  Radius = 55, Color = Color3.fromRGB(255, 110, 40),  OrbXP = 7, OrbCount = 30, Bonus = {Bite = 0.03}},
+	Ice     = {DisplayName = "Rimeglass",   Position = Vector3.new(-95, 0, 55),  Radius = 55, Color = Color3.fromRGB(140, 220, 255), OrbXP = 7, OrbCount = 30, Bonus = {Defense = 0.03}},
+	Storm   = {DisplayName = "Thunderreach",    Position = Vector3.new(95, 0, 55),   Radius = 55, Color = Color3.fromRGB(255, 230, 80),  OrbXP = 7, OrbCount = 30, Bonus = {Speed = 0.03}},
 }
 
 Config.AffinityMinOrbs = 10   -- orbs of one biome needed before affinity can form
 Config.OrbRespawnTime = 8     -- seconds
+
+-- Combat tuning (server-validated; see CombatService)
+Config.Combat = {
+	BiteCooldown = 0.6,       -- seconds between bites
+	BiteReach = 4,            -- studs added to both creature radii to get bite range
+	StageGap = 3,             -- fights blocked when stages differ by this many or more
+	KillCredit = 10,          -- seconds after the last hit that a death still counts as a kill
+	KillXPPerStage = 30,      -- kill XP = this x victim stage x multiplier below
+	KillXPMultOneBelow = 0.6, -- victim is 1 stage below the killer
+	KillXPMultTwoBelow = 0.25,-- victim is 2+ stages below the killer
+	RepeatKillWindow = 120,   -- same victim again within this many seconds gives no XP
+	RespawnTime = 4,          -- seconds
+	RespawnProtection = 3,    -- seconds of shield after spawning; ends early if you bite
+	DeathXPLoss = 0,          -- fraction of XP progress inside the current stage lost on death (never drops a stage)
+}
 
 return Config

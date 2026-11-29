@@ -13,5 +13,5 @@ Competitive evolution game: collect energy, fight, evolve, adapt to biomes.
 
 ## Notes
 - Studio is the source of truth for the live game; `src/` is re-exported after each batch.
-- `ReplicatedStorage.Remotes.EvolveNotice` (a RemoteEvent) is created in Studio, not in code.
+- `ReplicatedStorage.Remotes` holds three RemoteEvents (`EvolveNotice`, `Bite`, `CombatFeedback`) created in Studio, not in code.
 - Branches: `master` is protected by convention; Claude works on `claude/technical` and opens pull requests.
