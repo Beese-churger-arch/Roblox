@@ -1,109 +1,87 @@
 # PRIMAL SHIFT — Technical Design
 
 **Owner:** Claude (Technical Director)
-**Last updated:** 2026-11-29 (Batch 2: combat)
-**Scope:** Implementation state of the Roblox place `Place1`. Creative intent lives in `outputs/GAME_BIBLE.md`.
+**Last updated:** 2026-11-30 (Batch 3: hardening, silhouettes, Hollow King, orb surge)
+**Scope:** Implementation state of the Roblox place. Creative intent lives in `outputs/GAME_BIBLE.md`.
 
 ## Status labels
-- **Built:** implemented in Studio
-- **Verified:** observed working in a playtest
-- **Deferred:** not implemented
+- **Built:** implemented in Studio. **Verified:** observed working in a playtest. **Deferred:** not implemented.
+
+## Approved decisions applied (Game Director, 2026-11-29)
+- Death causes **no XP or stage loss**. `Config.Combat.DeathXPLoss = 0`; the capped-loss mechanism exists but is off.
+- Biome names: **Cinderfall** (Volcano), **Rimeglass** (Ice), **Thunderreach** (Storm). The **Cradle** stays a neutral hub. Internal IDs are unchanged.
 
 ## Architecture
 
 | Location | Name | Purpose |
 | --- | --- | --- |
-| ReplicatedStorage | `Config` (ModuleScript) | All tuning: stages, mutations, biomes, orb values, combat |
-| ReplicatedStorage/Remotes | `EvolveNotice`, `Bite`, `CombatFeedback` (RemoteEvents) | Evolution popup; client bite request; combat feedback to clients |
-| ServerScriptService | `Main` (Script) | Bootstraps players, autosave, orbs, combat |
-| ServerScriptService/Modules | `DataService` | DataStore load/save, in-memory cache |
-| | `Progression` | XP, stage, mutation roll, affinity, stats, character setup, leaderstats, attributes, XP removal |
-| | `CreatureVisual` | Placeholder creature built from primitives |
-| | `OrbService` | Orb spawning and server-side collection |
-| | `CombatService` | Bite validation, damage, kill credit and XP, spawn shield |
-| StarterPlayerScripts | `HUD`, `CombatClient` (LocalScripts) | Stage/XP HUD; health bar, bite input, combat feedback |
+| ReplicatedStorage | `Config` | All tuning: stages, mutations, biomes, combat, boss, events |
+| ReplicatedStorage/Remotes | `EvolveNotice`, `Bite`, `CombatFeedback`, `WorldEvent` | Evolution popup; bite request; combat feedback; world events (boss, banners) |
+| ServerScriptService | `Main` | Bootstraps players, autosave, orbs, combat, events, boss |
+| ServerScriptService/Modules | `DataService`, `Progression`, `CreatureVisual`, `OrbService`, `CombatService`, `EventService`, `BossService` | See below |
+| StarterPlayerScripts | `HUD`, `CombatClient`, `WorldClient` | Stage/XP HUD; health, bite input, feedback; boss bar, countdown, banners |
+| `tests/`, `tools/` | `CombatTests`, `BossTests`, `arena_setup` | Rule tests; arena builder |
 
-Design rule: **the server owns all progression and combat.** Clients send only a parameterless "bite" request; the server chooses the target and computes everything. Clients never send targets, damage or XP.
+Design rule: **the server owns progression, combat and bosses.** Clients send only a parameterless bite request.
 
-## Combat (Batch 2)
+## Batch 3 changes
 
-**Bite validation** (`CombatService.onBite`), in order:
-1. Per-player cooldown (0.6s, server clock, 10% tolerance); spam is dropped silently.
-2. Attacker alive and fully set up (has Stage attribute, character, humanoid).
-3. Target search over all other living players. Reach = `BiteReach (4)` + attacker radius + target radius, where radius = `1.2 x stage Scale`, measured between root parts. Reach therefore grows with creature size; this replaces the human-sized hitbox for combat.
-4. Stage-gap rule: stages differing by `StageGap (3)` or more cannot fight, in either direction. If the only in-range targets are gap-blocked, the attacker gets "Too far apart to fight!".
-5. Spawn-shielded targets are skipped, with "Target is protected!" feedback if they were the only ones in reach.
-6. Nearest valid target takes `Bite x (1 - Defense)` damage via `Humanoid:TakeDamage`. Bite and Defense come from `Progression.GetStats` (stage + mutation + affinity).
+### Combat hardening
+`CombatService` was refactored so the rules are pure functions the server and the tests share: `ChooseTarget`, `ResolveBite` (Dead / Cooldown / Hit / Blocked / Shielded / Miss), `ConsumesBite`, `FeedbackFor`, `HasKillCredit`, `KillXP`, `RegisterKill`. Behavior is unchanged from batch 2 apart from boss targeting.
 
-**Kill credit:** the victim's character records `LastAttacker` and `LastHitTime`. On death, the last attacker gets credit if the hit was within `KillCredit (10s)`.
+### Creature silhouettes
+`CreatureVisual` builds a distinct form per stage from primitives, following the `GAME_BIBLE.md` briefs: shared lineage (core, forward sensory points, energy node), affinity tints the glowing accents only (Titan seams use the biome color), mutations attach to the energy node. Parts per creature: 8 to 21.
+**Readability change:** the first version used very dark bodies on a night-time arena and the creatures were nearly invisible in a capture. Body colors were lightened (mid-tones; Primordial stays darkest), the floor was lightened, and the lighting is now late-afternoon (`ClockTime 15.5`). This departs from the Game Bible's "dark smooth core" and moody palette and is flagged below for review.
 
-**Kill XP and anti-farming**
-- XP = `KillXPPerStage (30) x victim stage x multiplier`.
-- Multiplier: 1.0 if the victim is the same stage or higher; 0.6 if one stage below the killer; 0.25 if two or more below.
-- The same victim killed again within `RepeatKillWindow (120s)` pays 0 XP (the kill still counts on the leaderboard).
-- The stage-gap rule already prevents farming much smaller players.
-- Kill XP goes through `AddXP`, so the killer's mutation XP multiplier applies.
+### The Hollow King (boss framework)
+`BossService` runs a state machine: Idle → Warning (60s, countdown synced to clients) → Active (up to 180s) → resolve → Idle. The first spawn is 240s after server start, then every 900s.
+- **Health:** `1500 + 1000 x players` (counted up to 15) at spawn.
+- **Attacks (alternating, every 3.5s):** Ground Slam (1.5s red telegraph on a random player's position, 30% of max health, then a purple hazard zone for 6s at 6%/s) and Frontal Bite (1.0s telegraph, 26 x 14 box, 45%). Damage is a percentage of each player's max health, so it scales across stages. Spawn-shielded players are immune.
+- **Bites on the boss:** `CombatService` adds the boss as a candidate. It ignores the stage-gap and shield rules, has a 10-stud radius, and only exists after the 3s rise.
+- **Rewards:** XP pool 1500 split by damage share, minimum 100 for anyone who dealt damage, 25% of that if the boss escapes. Last-hit gets no bonus.
+- **Reusable:** boss stats and attack tuning live in `Config.Boss`; adding the Void Mother or World Eater means a new config entry plus attack functions. A generic attack registry is not built yet.
 
-**Death and respawn:** respawn in 4s. `DeathXPLoss` is 0, so no XP or stage is lost (per the creative handoff). If it is raised, it removes that fraction of the XP progress inside the current stage and can never drop a stage. Mutation and affinity are never lost.
+### Orb surge
+`EventService` runs every 300s (first at 90s): 40 gold orbs in a random biome, worth 2x XP, gone after 30s, with a banner. Surge orbs do not respawn.
 
-**Spawn shield:** 3s `ForceField` on every spawn. It ends immediately if the shielded player bites, so it cannot be used to attack safely.
-
-**Feedback:** hit number for the attacker, red vignette for the victim, a short neon flash at the hit, and messages for blocked / shielded / kill. Distinct cues are kept short.
-
-**Input:** F, mouse click, or the automatic on-screen BITE button on mobile.
-
-## Data model
-DataStore `PrimalShiftData_v1`, key `P_<UserId>`:
-`{ XP, Kills, Mutation, Affinity, Orbs = {Cradle, Volcano, Ice, Storm} }`
-- A failed load sets an in-memory `_noSave` flag so defaults never overwrite saved data. Stage is derived from XP.
-- Persistence only works once the place is published and Studio API access is enabled.
-- Batch 2 did not change the save schema.
-
-## System status
-
-| System | State |
-| --- | --- |
-| 8-stage ladder, orbs, XP | Built, verified (single player) |
-| Mutations, biome affinity | Built; first evolution and affinity verified; mutation visuals unverified |
-| Bite combat rules | Built; rules unit-tested (see below) |
-| Kill XP, anti-farming, kill credit | Built; XP formula unit-tested; **end-to-end kill not yet tested with two players** |
-| Spawn shield, respawn | Built, verified |
-| Health bar, bite input, feedback UI | Built; UI existence and remote firing verified |
-| Saving | Built, **not tested** (needs published place) |
-| Stage-specific creature silhouettes | Deferred (still placeholders) |
-| Hollow King boss, orb surge event | Deferred (Batch 3) |
+### Studio debug hooks (Studio only)
+Workspace attributes: `DebugBoss = true` (3s warning), `DebugBossHealth`, `DebugBossDuration`, `DebugSurge = true`. These do nothing outside Studio.
 
 ## Tests run
-**Unit tests** (server context, `ChooseTarget` and `KillXP`, 15/15 passed): same stage in reach; out of reach; gap 2 allowed; gap 3 blocked in both directions; protected target; nearest target chosen; a valid target is found alongside a blocked one; reach grows with size (stage 6 hits at 14 studs, not 16); kill XP at equal, higher, one-below and two-below victims; repeat kill pays 0.
 
-**Live single-player playtest:** no Output errors; death, 4s respawn, shield present on respawn and gone after 3s; no XP or stage lost on death; CombatUI built with a working health bar; parameterless bite and spam fired with no errors and no target.
+**Rule tests, server context, play mode**
+- Combat: **27 of 27 passed** (after replacing one test that used an exact floating-point boundary with 6.39 / 6.41). Covers range, cooldown boundary, stage gap both directions, dead attacker, shields, defense, boss reach, spam sequence, feedback mapping, kill-credit window, repeat-kill window.
+- Boss: **20 of 20 passed** (health scaling and cap, circle and frontal-box hit areas including rotation, reward math).
 
-**Not yet run (needs 2+ players):** real bite damage, kill credit and XP, blocked and shielded messages, repeat-kill rule over real time. In Studio: Test tab → Clients and Servers → Start with 2 players.
+**Live single-player encounters**
+- Boss spawn, 3s rise, health bar and countdown UI present, bites damage the boss, boss damages the player, defeat pays XP, escape pays the reduced reward, hazard and telegraph parts clean up, orb surge spawns 40 orbs at 2x and removes them on time.
+- Creatures: all 8 stages x 4 mutation states (32 combinations) built with no errors; screenshots confirm the stage silhouettes read as distinct shapes.
+- Output log: only the expected DataStore message (see below).
 
-## Technical decisions
-1. One config-driven stage system; combat numbers are all in `Config.Combat`.
-2. Target selection is server-side (nearest valid target); the client never names a target.
-3. Combat rules are pure functions (`ChooseTarget`, `KillXP`) so they can be tested without multiple players.
-4. Biome internal IDs (`Volcano`, `Ice`, `Storm`) stay stable; display names are now Cinderfall, Rimeglass, Thunderreach (Cradle stays a neutral hub), per the creative handoff.
-5. Humanoid hitbox is unscaled; combat reach uses creature size.
+**Not tested (needs more than one player or a published place)**
+- Player-versus-player fights and kill credit, multi-player boss scaling and contribution split, many-player performance.
+- Saving and loading. Studio blocked DataStore access ("Studio access to APIs is not allowed"). Enable it in Game Settings → Security and publish the place.
 
-## Answers to the creative handoff's questions
-- **Are range and cooldown enough for server validation?** Yes. Range uses creature size, cooldown is enforced on the server clock, and `GetStats` already provides Bite and Defense. Not yet checked: behavior under real network latency; the 10% cooldown tolerance is the only slack.
-- **Anti-farming rule:** weaker-victim XP scaling, a 120s repeat-victim zero-XP window, and the stage-gap block.
-- **Studio tests for combat and respawn:** the unit tests above plus a 2-player local server session (checklist above).
+## Findings from testing
+1. **The boss is lethal to a standing target.** A solo player who does not dodge dies in roughly 8 to 10 seconds. The telegraphs allow dodging, but only a human can dodge, so this needs a real playtest before tuning. First candidates: lower damage percentages, or a longer attack interval at low player counts.
+2. **Solo rewards are too generous at full contribution.** Defeating the boss alone pays 1500 XP, enough to jump a Spark three stages (this happened with the shrunken test boss). A full-health boss makes this unlikely, but the pool should probably scale down for small groups or be capped as a fraction of the player's current stage.
+3. **Small XP leaks into the multi-stage evolve path** are handled: a jump over several stages rolls the mutation once per stage crossed while the player has none.
 
 ## Known issues and risks
-- Real PvP feel (TTK, bite range, balance) is untested. Equal-stage fights are about 9-10 bites, around 6 seconds, which is a first guess.
-- No arena boundary yet.
-- Orb loop and combat have not been load-tested with a full server.
-- Mobile layout untested. The bite button uses Roblox's default placement.
+- Real PvP and boss feel (fight length, damage, balance) is untested.
+- No arena boundary.
+- Boss and attacks use simple parts; the boss has no animation beyond rising, sinking and turning.
+- The boss ignores collisions (players can stand inside it).
+- Mobile layout untested. Studio Output also shows nothing about performance with a full server.
+- Studio instance IDs changed several times during this batch; no work was lost, but the place should be saved and published after each batch.
 
-## Open decisions
-1. Tune `DeathXPLoss` after playtesting (creative recommendation: only add a capped loss if orb farming needs risk).
-2. Whether Cradle stays neutral or becomes Rootwake (Game Bible still lists four biomes).
-3. Mutation persistence boundary matters only once rebirth exists.
+## Open decisions for the Game Director / Creative Director
+1. Approve or reject the lighting and palette readability change (bright late-afternoon, lighter bodies).
+2. Boss tuning after a real playtest (damage, reward pool for small groups).
+3. Whether the Hollow King may later gain a mutation-catalyst reward (not built; mutation re-rolls are not a current system).
+4. Mutation persistence boundary only matters once rebirth exists.
 
 ## Next steps
-1. 2-player playtest of combat (Game Director), then balance pass.
-2. Visual pass: per-stage silhouettes from the Game Bible briefs.
-3. Batch 3: The Hollow King and the boss framework, orb surge event, arena boundary.
+1. Two-player Studio playtest of PvP, the boss and the orb surge (Test → Clients and Servers → Start with 2 players).
+2. Balance pass from that playtest.
+3. Arena boundary, boss collision, and a second boss only if the first lands well.

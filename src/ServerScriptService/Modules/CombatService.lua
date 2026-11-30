@@ -16,18 +16,20 @@ local function radiusOf(stage)
 	return 1.2 * Config.Stages[stage].Scale
 end
 
--- Pure helper: picks the nearest valid target. candidates = {{Player, Stage, Position, Protected}, ...}
--- Returns best, blocked (stage gap), shielded (spawn protection)
+-- ===== Pure rules (unit-testable without players) =====
+
+-- candidates: {{Player, Stage, Position, Protected, Defense, Boss, Radius}, ...}
+-- Returns best, blocked (stage gap), shielded (spawn protection). Bosses ignore the stage gap and shields.
 function CombatService.ChooseTarget(myStage, myPos, candidates)
 	local best, bestDist = nil, math.huge
 	local blocked, shielded = false, false
 	for _, c in ipairs(candidates) do
 		local dist = (c.Position - myPos).Magnitude
-		local reach = C.BiteReach + radiusOf(myStage) + radiusOf(c.Stage)
+		local reach = C.BiteReach + radiusOf(myStage) + (c.Radius or radiusOf(c.Stage))
 		if dist <= reach then
-			if math.abs(c.Stage - myStage) >= C.StageGap then
+			if not c.Boss and math.abs(c.Stage - myStage) >= C.StageGap then
 				blocked = true
-			elseif c.Protected then
+			elseif not c.Boss and c.Protected then
 				shielded = true
 			elseif dist < bestDist then
 				best, bestDist = c, dist
@@ -37,7 +39,37 @@ function CombatService.ChooseTarget(myStage, myPos, candidates)
 	return best, blocked, shielded
 end
 
--- Pure helper: XP for a kill. Anti-farming: weaker victims pay less, repeat victims pay nothing.
+-- attacker: {Stage, Position, Alive, LastBite, Bite}. Returns {Result, Target, Damage}.
+-- Result: Dead | Cooldown | Hit | Blocked | Shielded | Miss
+function CombatService.ResolveBite(attacker, candidates, now)
+	if not attacker.Alive then return {Result = "Dead"} end
+	if attacker.LastBite and now - attacker.LastBite < C.BiteCooldown * 0.9 then
+		return {Result = "Cooldown"}
+	end
+	local target, blocked, shielded = CombatService.ChooseTarget(attacker.Stage, attacker.Position, candidates)
+	if target then
+		return {Result = "Hit", Target = target, Damage = attacker.Bite * (1 - (target.Defense or 0))}
+	end
+	if blocked then return {Result = "Blocked"} end
+	if shielded then return {Result = "Shielded"} end
+	return {Result = "Miss"}
+end
+
+-- Results that use up the bite (start the cooldown and end the attacker's own spawn shield)
+CombatService.ConsumesBite = {Hit = true, Blocked = true, Shielded = true, Miss = true}
+
+-- Client feedback kind for non-hit results (nil = no message)
+function CombatService.FeedbackFor(result)
+	if result == "Blocked" then return "Blocked" end
+	if result == "Shielded" then return "Shielded" end
+	return nil
+end
+
+-- Does a death count as a kill for the last attacker?
+function CombatService.HasKillCredit(lastHitTime, now)
+	return lastHitTime ~= nil and now - lastHitTime <= C.KillCredit
+end
+
 function CombatService.KillXP(killerStage, victimStage, isRepeat)
 	if isRepeat then return 0 end
 	local mult = 1
@@ -48,6 +80,26 @@ function CombatService.KillXP(killerStage, victimStage, isRepeat)
 		mult = C.KillXPMultOneBelow
 	end
 	return math.floor(C.KillXPPerStage * victimStage * mult)
+end
+
+-- Records a kill in `history` and returns xp, isRepeat. The kill itself always counts on the leaderboard.
+function CombatService.RegisterKill(history, killerId, victimId, killerStage, victimStage, now)
+	local per = history[killerId]
+	if not per then
+		per = {}
+		history[killerId] = per
+	end
+	local last = per[victimId]
+	local isRepeat = last ~= nil and now - last < C.RepeatKillWindow
+	per[victimId] = now
+	return CombatService.KillXP(killerStage, victimStage, isRepeat), isRepeat
+end
+
+-- ===== Runtime =====
+
+local function getBossService()
+	local m = script.Parent:FindFirstChild("BossService")
+	return m and require(m) or nil
 end
 
 local function getFighter(player)
@@ -97,19 +149,8 @@ local function flash(position, color)
 end
 
 local function awardKill(killer, victim, victimStage)
-	local killerStage = killer:GetAttribute("Stage") or 1
-	local now = os.clock()
-	local per = recentKills[killer.UserId]
-	if not per then
-		per = {}
-		recentKills[killer.UserId] = per
-	end
-	local last = per[victim.UserId]
-	local isRepeat = last ~= nil and now - last < C.RepeatKillWindow
-	per[victim.UserId] = now
-
+	local xp, isRepeat = CombatService.RegisterKill(recentKills, killer.UserId, victim.UserId, killer:GetAttribute("Stage") or 1, victimStage, os.clock())
 	Progression.AddKill(killer)
-	local xp = CombatService.KillXP(killerStage, victimStage, isRepeat)
 	if xp > 0 then
 		Progression.AddXP(killer, xp)
 	end
@@ -118,12 +159,8 @@ end
 
 local function onBite(player)
 	local now = os.clock()
-	if lastBite[player] and now - lastBite[player] < C.BiteCooldown * 0.9 then return end
-	local char, hum, hrp, stage = getFighter(player)
+	local char, _, hrp, stage = getFighter(player)
 	if not char then return end
-	lastBite[player] = now
-	endProtection(char) -- biting ends your own spawn shield
-
 	local stats = Progression.GetStats(player)
 	if not stats then return end
 
@@ -132,33 +169,44 @@ local function onBite(player)
 		if other ~= player then
 			local oc, _, ohrp, ostage = getFighter(other)
 			if oc then
-				table.insert(candidates, {Player = other, Stage = ostage, Position = ohrp.Position, Protected = oc:GetAttribute("Protected") == true})
+				local ostats = Progression.GetStats(other)
+				table.insert(candidates, {Player = other, Stage = ostage, Position = ohrp.Position,
+					Protected = oc:GetAttribute("Protected") == true, Defense = ostats and ostats.Defense or 0})
 			end
 		end
 	end
-
-	local target, blocked, shielded = CombatService.ChooseTarget(stage, hrp.Position, candidates)
-	if not target then
-		if blocked then
-			Feedback:FireClient(player, "Blocked")
-		elseif shielded then
-			Feedback:FireClient(player, "Shielded")
-		end
-		return
+	local Boss = getBossService()
+	local bossTarget = Boss and Boss.GetTarget()
+	if bossTarget then
+		table.insert(candidates, {Boss = true, Position = bossTarget.Position, Radius = bossTarget.Radius, Stage = stage, Defense = 0})
 	end
 
-	local tchar = target.Player.Character
-	local thum = tchar and tchar:FindFirstChildOfClass("Humanoid")
-	if not thum or thum.Health <= 0 then return end
-	local victimStats = Progression.GetStats(target.Player)
-	local dmg = stats.Bite * (1 - (victimStats and victimStats.Defense or 0))
+	local res = CombatService.ResolveBite(
+		{Stage = stage, Position = hrp.Position, Alive = true, LastBite = lastBite[player], Bite = stats.Bite},
+		candidates, now)
+	if not CombatService.ConsumesBite[res.Result] then return end
+	lastBite[player] = now
+	endProtection(char) -- biting ends your own spawn shield
 
-	tchar:SetAttribute("LastAttacker", player.UserId)
-	tchar:SetAttribute("LastHitTime", now)
-	thum:TakeDamage(dmg)
-	flash(target.Position, Config.Stages[stage].Color)
-	Feedback:FireClient(player, "Hit", math.floor(dmg + 0.5))
-	Feedback:FireClient(target.Player, "Damaged")
+	if res.Result == "Hit" then
+		local target = res.Target
+		flash(target.Position, Config.Stages[stage].Color)
+		Feedback:FireClient(player, "Hit", math.floor(res.Damage + 0.5))
+		if target.Boss then
+			Boss.Damage(player, res.Damage)
+		else
+			local tchar = target.Player.Character
+			local thum = tchar and tchar:FindFirstChildOfClass("Humanoid")
+			if not thum or thum.Health <= 0 then return end
+			tchar:SetAttribute("LastAttacker", player.UserId)
+			tchar:SetAttribute("LastHitTime", now)
+			thum:TakeDamage(res.Damage)
+			Feedback:FireClient(target.Player, "Damaged")
+		end
+	else
+		local fb = CombatService.FeedbackFor(res.Result)
+		if fb then Feedback:FireClient(player, fb) end
+	end
 end
 
 local function onCharacter(player, char)
@@ -168,11 +216,10 @@ local function onCharacter(player, char)
 	hum.Died:Connect(function()
 		local victimStage = player:GetAttribute("Stage") or 1
 		local killerId = char:GetAttribute("LastAttacker")
-		local t = char:GetAttribute("LastHitTime")
 		if C.DeathXPLoss > 0 then
 			Progression.RemoveXP(player, C.DeathXPLoss)
 		end
-		if killerId and t and os.clock() - t <= C.KillCredit then
+		if killerId and CombatService.HasKillCredit(char:GetAttribute("LastHitTime"), os.clock()) then
 			local killer = Players:GetPlayerByUserId(killerId)
 			if killer and killer ~= player then
 				awardKill(killer, player, victimStage)

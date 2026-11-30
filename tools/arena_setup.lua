@@ -3,7 +3,7 @@
 local ws = workspace
 local base = ws:FindFirstChild("Baseplate")
 base.Anchored = true
-base.Color = Color3.fromRGB(22, 28, 34)
+base.Color = Color3.fromRGB(70, 82, 90)
 base.Material = Enum.Material.Slate
 base.Position = Vector3.new(0, -base.Size.Y / 2, 0) -- top surface at y = 0
 
@@ -50,10 +50,10 @@ end
 
 -- mood lighting
 local Lighting = game:GetService("Lighting")
-Lighting.ClockTime = 21
-Lighting.Brightness = 2
-Lighting.Ambient = Color3.fromRGB(40, 45, 60)
-Lighting.OutdoorAmbient = Color3.fromRGB(50, 55, 75)
+Lighting.ClockTime = 15.5  -- bright enough that dark creature bodies stay readable
+Lighting.Brightness = 3
+Lighting.Ambient = Color3.fromRGB(110, 115, 130)
+Lighting.OutdoorAmbient = Color3.fromRGB(130, 135, 150)
 local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
 bloom.Intensity = 0.7
 bloom.Size = 24

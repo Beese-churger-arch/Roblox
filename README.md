@@ -10,8 +10,9 @@ Competitive evolution game: collect energy, fight, evolve, adapt to biomes.
   (`src/ReplicatedStorage/Config.lua` is `ReplicatedStorage.Config`, and so on). `.server.lua` and `.client.lua`
   are Script and LocalScript; plain `.lua` files are ModuleScripts.
 - `tools/arena_setup.lua`: builds the static arena, spawn and lighting in Studio
+- `tests/`: combat and boss rule tests; run them in a Studio play session on the server (see the header of each file)
 
 ## Notes
 - Studio is the source of truth for the live game; `src/` is re-exported after each batch.
-- `ReplicatedStorage.Remotes` holds three RemoteEvents (`EvolveNotice`, `Bite`, `CombatFeedback`) created in Studio, not in code.
+- `ReplicatedStorage.Remotes` holds four RemoteEvents (`EvolveNotice`, `Bite`, `CombatFeedback`, `WorldEvent`) created in Studio, not in code.
 - Branches: `master` is protected by convention; Claude works on `claude/technical` and opens pull requests.
