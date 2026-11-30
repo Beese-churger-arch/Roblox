@@ -48,4 +48,31 @@ Config.Combat = {
 	DeathXPLoss = 0,          -- fraction of XP progress inside the current stage lost on death (never drops a stage)
 }
 
+-- World boss: The Hollow King (generic framework; add more bosses later)
+Config.Boss = {
+	Name = "The Hollow King",
+	FirstSpawnDelay = 240,    -- seconds after the server starts
+	SpawnInterval = 900,      -- seconds between encounter starts
+	WarningTime = 60,
+	Duration = 180,           -- seconds before the boss escapes
+	MinPlayers = 1,
+	BaseHealth = 1500,
+	HealthPerPlayer = 1000,   -- added per player in the server at spawn (counted up to MaxScaledPlayers)
+	MaxScaledPlayers = 15,
+	Radius = 10,              -- bite reach radius in studs
+	Position = Vector3.new(0, 0, 0),
+	RiseTime = 3,
+	AttackInterval = 3.5,
+	Slam = {Radius = 16, Telegraph = 1.5, DamagePct = 0.30, ZoneRadius = 9, ZoneDuration = 6, ZoneTickPct = 0.06},
+	Bite = {Length = 26, Width = 14, Telegraph = 1.0, DamagePct = 0.45},
+	RewardPoolXP = 1500,      -- split by damage contribution
+	MinRewardXP = 100,        -- minimum for anyone who dealt damage
+	FailRewardMult = 0.25,    -- reward multiplier if the boss escapes
+}
+
+-- Recurring world events
+Config.Events = {
+	OrbSurge = {FirstDelay = 90, Interval = 300, Duration = 30, Count = 40, XPMult = 2},
+}
+
 return Config
