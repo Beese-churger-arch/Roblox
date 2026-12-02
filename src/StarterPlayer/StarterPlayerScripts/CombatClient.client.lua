@@ -16,7 +16,18 @@ end)
 local gui = Instance.new("ScreenGui")
 gui.Name = "CombatUI"
 gui.ResetOnSpawn = false
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Parent = player:WaitForChild("PlayerGui")
+
+local uiScale = Instance.new("UIScale")
+uiScale.Parent = gui
+local camera = workspace.CurrentCamera
+local function resizeCombatUi()
+	local width = camera and camera.ViewportSize.X or 1280
+	uiScale.Scale = math.clamp(width / 560, 0.62, 1)
+end
+resizeCombatUi()
+if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeCombatUi) end
 
 local function corner(parent, r)
 	local c = Instance.new("UICorner")
@@ -68,7 +79,7 @@ if player.Character then task.spawn(hookCharacter, player.Character) end
 local msg = Instance.new("TextLabel")
 msg.AnchorPoint = Vector2.new(0.5, 1)
 msg.Position = UDim2.new(0.5, 0, 1, -156)
-msg.Size = UDim2.new(0, 600, 0, 34)
+msg.Size = UDim2.new(0.9, 0, 0, 34)
 msg.BackgroundTransparency = 1
 msg.Font = Enum.Font.GothamBold
 msg.TextSize = 22
@@ -147,6 +158,7 @@ ContextActionService:BindAction("Bite", function(_, state)
 	return Enum.ContextActionResult.Pass
 end, true, Enum.KeyCode.F, Enum.UserInputType.MouseButton1)
 ContextActionService:SetTitle("Bite", "BITE")
+ContextActionService:SetPosition("Bite", UDim2.new(1, -90, 1, -170))
 
 local hint = Instance.new("TextLabel")
 hint.AnchorPoint = Vector2.new(0.5, 0)
