@@ -106,7 +106,9 @@ end
 
 -- Damage vignette
 local vignette = Instance.new("Frame")
-vignette.Size = UDim2.new(1, 0, 1, 0)
+vignette.AnchorPoint = Vector2.new(0.5, 0.5)
+vignette.Position = UDim2.new(0.5, 0, 0.5, 0)
+vignette.Size = UDim2.new(1 / uiScale.Scale, 0, 1 / uiScale.Scale, 0)
 vignette.BackgroundColor3 = Color3.fromRGB(255, 30, 40)
 vignette.BackgroundTransparency = 1
 vignette.BorderSizePixel = 0
