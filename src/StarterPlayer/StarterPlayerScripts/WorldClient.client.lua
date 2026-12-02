@@ -7,7 +7,18 @@ local player = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.Name = "WorldUI"
 gui.ResetOnSpawn = false
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Parent = player:WaitForChild("PlayerGui")
+
+local uiScale = Instance.new("UIScale")
+uiScale.Parent = gui
+local camera = workspace.CurrentCamera
+local function resizeWorldUi()
+	local width = camera and camera.ViewportSize.X or 1280
+	uiScale.Scale = math.clamp(width / 700, 0.5, 1)
+end
+resizeWorldUi()
+if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeWorldUi) end
 
 local function corner(parent, r)
 	local c = Instance.new("UICorner")
@@ -27,7 +38,7 @@ local function label(props)
 end
 
 -- Banner (countdowns, surges, results)
-local banner = label({AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.new(0, 800, 0, 44), TextSize = 30, Text = "", TextTransparency = 1, TextStrokeTransparency = 1})
+local banner = label({AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.new(0.92, 0, 0, 44), TextSize = 30, Text = "", TextTransparency = 1, TextStrokeTransparency = 1})
 local bannerToken = 0
 local function showBanner(text, color, hold)
 	bannerToken += 1
@@ -47,7 +58,7 @@ end
 local bar = Instance.new("Frame")
 bar.AnchorPoint = Vector2.new(0.5, 0)
 bar.Position = UDim2.new(0.5, 0, 0, 10)
-bar.Size = UDim2.new(0, 560, 0, 70)
+bar.Size = UDim2.new(0.86, 0, 0, 70)
 bar.BackgroundColor3 = Color3.fromRGB(14, 10, 18)
 bar.BackgroundTransparency = 0.2
 bar.Visible = false
