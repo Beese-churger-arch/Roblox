@@ -111,6 +111,11 @@ vignette.Position = UDim2.new(0.5, 0, 0.5, 0)
 vignette.Size = UDim2.new(1 / uiScale.Scale, 0, 1 / uiScale.Scale, 0)
 vignette.BackgroundColor3 = Color3.fromRGB(255, 30, 40)
 vignette.BackgroundTransparency = 1
+if camera then
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		vignette.Size = UDim2.new(1 / uiScale.Scale, 0, 1 / uiScale.Scale, 0)
+	end)
+end
 vignette.BorderSizePixel = 0
 vignette.Parent = gui
 
