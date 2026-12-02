@@ -8,7 +8,18 @@ local player = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.Name = "PrimalHUD"
 gui.ResetOnSpawn = false
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Parent = player:WaitForChild("PlayerGui")
+
+local uiScale = Instance.new("UIScale")
+uiScale.Parent = gui
+local camera = workspace.CurrentCamera
+local function resizeHud()
+	local width = camera and camera.ViewportSize.X or 1280
+	uiScale.Scale = math.clamp(width / 560, 0.62, 1)
+end
+resizeHud()
+if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeHud) end
 
 local function corner(parent, r)
 	local c = Instance.new("UICorner")
@@ -100,10 +111,10 @@ player.AttributeChanged:Connect(refresh)
 refresh()
 
 -- Evolution toast
-local toast = text(gui, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(0, 700, 0, 60),
+local toast = text(gui, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(0.9, 0, 0, 60),
 	TextSize = 46, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Text = ""})
 toast.TextStrokeTransparency = 1
-local toast2 = text(gui, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 62), Size = UDim2.new(0, 700, 0, 40),
+local toast2 = text(gui, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 62), Size = UDim2.new(0.9, 0, 0, 40),
 	TextSize = 28, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(255, 220, 120)})
 toast2.TextStrokeTransparency = 1
 
