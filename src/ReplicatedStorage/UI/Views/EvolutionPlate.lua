@@ -70,6 +70,7 @@ function View.Create(regions)
 		divider.ZIndex = segments.ZIndex
 		divider.Parent = segments
 	end
+	bar.Text.ZIndex = segments.ZIndex + 1 -- keep the XP numbers readable above the dividers
 
 	local chips = Instance.new("Frame")
 	chips.Name = "StatusChips"
@@ -94,10 +95,13 @@ function View.Create(regions)
 	})
 
 	local toast = Components.Panel(regions.Toast, {
-		Name = "EvolveToastPanel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0),
+		Name = "EvolveToastPanel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.36, 0),
 		Size = UDim2.new(0.9, 0, 0, 78), BackgroundColor3 = Theme.Colors.PanelRaised, BackgroundTransparency = 0.05,
 	})
 	stroke(toast, Theme.Colors.Rift, 0.25, 1.5)
+	local toastLimit = Instance.new("UISizeConstraint") -- 0.9 of a desktop screen is far too wide
+	toastLimit.MaxSize = Vector2.new(560, 200)
+	toastLimit.Parent = toast
 	local toastTitle = Components.Label(toast, {
 		Name = "EvolveToast", Position = UDim2.new(0, 10, 0, 7), Size = UDim2.new(1, -20, 0, 36),
 		TextSize = 25, Font = Theme.Fonts.Display, TextXAlignment = Enum.TextXAlignment.Center,

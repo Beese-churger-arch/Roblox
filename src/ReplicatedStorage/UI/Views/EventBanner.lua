@@ -26,28 +26,39 @@ function View.Create(regions)
 		Font = Theme.Fonts.Display, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeTransparency = 0.7,
 	})
-	local icons = {Warning = "!", Boss = "✦", Surge = "✧", Result = "✓", Escaped = "↗", Info = "•"}
+	-- Only glyphs the Gotham fonts actually contain (the four-point stars U+2726/U+2727 render as empty boxes).
+	local icons = {Warning = "!", Boss = "★", Surge = "☆", Result = "✓", Escaped = "↗", Info = "•"}
 	local view = {}
 	local token = 0
+	local fades = {} -- running fade tweens; a new banner must cancel them or they would hide it
+
+	local function stopFades()
+		for _, t in ipairs(fades) do t:Cancel() end
+		table.clear(fades)
+	end
+
 	function view.Show(kind, text, hold, colorOverride)
 		token += 1
 		local mine = token
+		stopFades()
 		local color = colorOverride or Theme.Colors[kind] or Theme.Colors.Info
 		icon.Text = icons[kind] or "•"
 		icon.TextColor3 = color
 		label.Text = text
 		label.TextColor3 = color
 		accent.BackgroundColor3 = color
-		root.Visible = true
-		root.BackgroundTransparency = 0.04
+		icon.TextTransparency = 0
 		label.TextTransparency = 0
-		TweenService:Create(root, TweenInfo.new(Theme.Motion.Fast), {BackgroundTransparency = 0.04}):Play()
+		root.BackgroundTransparency = 0.04
+		root.Visible = true
 		task.delay(hold or 4, function()
 			if mine ~= token then return end
 			local ti = TweenInfo.new(Theme.Motion.Banner)
-			TweenService:Create(label, ti, {TextTransparency = 1}):Play()
-			TweenService:Create(icon, ti, {TextTransparency = 1}):Play()
-			TweenService:Create(root, ti, {BackgroundTransparency = 1}):Play()
+			for _, pair in ipairs({{label, {TextTransparency = 1}}, {icon, {TextTransparency = 1}}, {root, {BackgroundTransparency = 1}}}) do
+				local t = TweenService:Create(pair[1], ti, pair[2])
+				table.insert(fades, t)
+				t:Play()
+			end
 			task.delay(Theme.Motion.Banner + 0.03, function()
 				if mine == token then
 					root.Visible = false
