@@ -1,17 +1,23 @@
--- VIEW CONTRACT  HealthBar.Create(regions) -> {Set(current, max)}
+-- HealthBar.Create(regions) -> {Set(current, max)}
+-- Keep the text label directly under HealthBar; tests and preview tools read this stable path.
 local Theme = require(script.Parent.Parent.Theme)
 local Components = require(script.Parent.Parent.Components)
 
 local View = {}
-
 function View.Create(regions)
-	local bar = Components.Bar(regions.Bottom, {Name = "HealthBar", Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2,
-		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 12})
+	local bar = Components.Bar(regions.Bottom, {
+		Name = "HealthBar", Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2,
+		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 11,
+	})
+	bar.Text.Name = "Text"
+	bar.Text.Font = Theme.Fonts.Heading
+	bar.Text.TextColor3 = Theme.Colors.Text
 	local view = {}
 	function view.Set(current, max)
-		bar.Set(max > 0 and current / max or 0, string.format("%d / %d", math.ceil(current), math.ceil(max)))
+		local fraction = max > 0 and current / max or 0
+		local color = fraction < 0.25 and Theme.Colors.Warning or Theme.Colors.Health
+		bar.Set(fraction, string.format("%d / %d", math.ceil(current), math.ceil(max)), color)
 	end
 	return view
 end
-
 return View

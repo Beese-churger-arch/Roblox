@@ -1,72 +1,163 @@
--- VIEW CONTRACT  EvolutionPlate.Create(regions) -> {Set(state), Celebrate(info)}
--- state: {Stage, StageName, StageColor, XP, StageXP, NextXP, Fraction, IsMax, Mutation, Affinity, AffinityName, AffinityColor, AffinityBonusText}
--- info (evolved): {Stage, StageName, StageColor, Mutation}  (Mutation is "" unless one was just gained)
+-- EvolutionPlate.Create(regions) -> {Set(state), Celebrate(info)}
+-- Views only render supplied state; the controller owns game data and event connections.
 local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Parent.Theme)
 local Components = require(script.Parent.Parent.Components)
 
 local View = {}
 
-function View.Create(regions)
-	local plate = Components.Panel(regions.Bottom, {Name = "EvolutionPlate", Size = UDim2.new(1, 0, 0, 96), LayoutOrder = 3})
-	local stage = Components.Label(plate, {Name = "Stage", Position = UDim2.new(0, 14, 0, 6), Size = UDim2.new(0.5, 0, 0, 30), TextSize = 24})
-	local mutation = Components.Label(plate, {Name = "Mutation", Position = UDim2.new(0.4, 0, 0, 6), Size = UDim2.new(0.6, -14, 0, 30), TextSize = 14,
-		TextXAlignment = Enum.TextXAlignment.Right})
-	local bar = Components.Bar(plate, {Name = "XPBar", Position = UDim2.new(0, 14, 0, 42), Size = UDim2.new(1, -28, 0, 20)})
-	local affinity = Components.Label(plate, {Name = "Affinity", Position = UDim2.new(0, 14, 0, 68), Size = UDim2.new(1, -28, 0, 20), TextSize = 13,
-		Font = Theme.Fonts.Body, TextColor3 = Theme.Colors.TextDim})
+local function stroke(parent, color, transparency, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Transparency = transparency
+	s.Thickness = thickness or 1
+	s.Parent = parent
+	return s
+end
 
-	local toast = Components.Label(regions.Toast, {Name = "EvolveToast", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0),
-		Size = UDim2.new(0.9, 0, 0, 60), TextSize = 40, Font = Theme.Fonts.Display, TextXAlignment = Enum.TextXAlignment.Center,
-		TextTransparency = 1, TextStrokeTransparency = 1})
-	local toast2 = Components.Label(regions.Toast, {Name = "MutationToast", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 62),
-		Size = UDim2.new(0.9, 0, 0, 40), TextSize = 26, Font = Theme.Fonts.Display, TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = Theme.Colors.MutationOn, TextTransparency = 1, TextStrokeTransparency = 1})
-	for _, t in ipairs({toast, toast2}) do
-		local c = Instance.new("UITextSizeConstraint")
-		c.MaxTextSize = t.TextSize
-		c.Parent = t
+function View.Create(regions)
+	local plate = Components.Panel(regions.Bottom, {
+		Name = "EvolutionPlate", Size = UDim2.new(1, 0, 0, 112), LayoutOrder = 3,
+		BackgroundColor3 = Theme.Colors.Panel, BackgroundTransparency = 0.04,
+	})
+	stroke(plate, Theme.Colors.PanelEdge, 0.3, 1)
+	local accent = Instance.new("Frame")
+	accent.Name = "RiftEdge"
+	accent.BorderSizePixel = 0
+	accent.BackgroundColor3 = Theme.Colors.Rift
+	accent.Position = UDim2.new(0, 0, 0, 14)
+	accent.Size = UDim2.new(0, 3, 0, 42)
+	accent.Parent = plate
+	Components.Corner(accent, UDim.new(0.5, 0))
+
+	local eyebrow = Components.Label(plate, {
+		Name = "StageIndex", Position = UDim2.new(0, 16, 0, 7), Size = UDim2.new(0, 92, 0, 14),
+		Font = Theme.Fonts.Body, TextSize = 10, TextColor3 = Theme.Colors.TextMuted, Text = "FORM 01",
+	})
+	local stage = Components.Label(plate, {
+		Name = "Stage", Position = UDim2.new(0, 15, 0, 20), Size = UDim2.new(0.43, 0, 0, 32),
+		Font = Theme.Fonts.Display, TextSize = 25, TextColor3 = Theme.Colors.Text, Text = "SPARK",
+	})
+	local rift = Components.Label(plate, {
+		Name = "RiftMark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8),
+		Size = UDim2.new(0, 46, 0, 34), Font = Theme.Fonts.Display, TextSize = 28,
+		TextColor3 = Theme.Colors.Rift, TextXAlignment = Enum.TextXAlignment.Center, Text = "◈",
+	})
+	local mutation = Components.Label(plate, {
+		Name = "Mutation", Position = UDim2.new(0.44, 0, 0, 15), Size = UDim2.new(0.48, -12, 0, 22),
+		Font = Theme.Fonts.Heading, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Theme.Colors.MutationOff, Text = "UNMUTATED",
+	})
+	local bar = Components.Bar(plate, {
+		Name = "XPBar", Position = UDim2.new(0, 15, 0, 58), Size = UDim2.new(1, -30, 0, 22),
+		BackColor = Theme.Colors.XPBack, FillColor = Theme.Colors.RiftDeep, TextSize = 11,
+	})
+	bar.Fill.Name = "RiftFill"
+	local segments = Instance.new("Frame")
+	segments.Name = "GrowthSegments"
+	segments.BackgroundTransparency = 1
+	segments.Size = UDim2.new(1, 0, 1, 0)
+	segments.ZIndex = bar.Root.ZIndex + 2
+	segments.Parent = bar.Root
+	for i = 1, 7 do
+		local divider = Instance.new("Frame")
+		divider.Name = "SegmentDivider" .. i
+		divider.BorderSizePixel = 0
+		divider.BackgroundColor3 = Theme.Colors.Panel
+		divider.BackgroundTransparency = 0.15
+		divider.Size = UDim2.new(0, 2, 1, 0)
+		divider.Position = UDim2.new(i / 8, -1, 0, 0)
+		divider.ZIndex = segments.ZIndex
+		divider.Parent = segments
 	end
+
+	local chips = Instance.new("Frame")
+	chips.Name = "StatusChips"
+	chips.BackgroundTransparency = 1
+	chips.Position = UDim2.new(0, 14, 0, 84)
+	chips.Size = UDim2.new(1, -28, 0, 19)
+	chips.Parent = plate
+	local chipLayout = Instance.new("UIListLayout")
+	chipLayout.FillDirection = Enum.FillDirection.Horizontal
+	chipLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	chipLayout.Padding = UDim.new(0, 7)
+	chipLayout.Parent = chips
+
+	local affinityChip = Components.Label(chips, {
+		Name = "Affinity", LayoutOrder = 1, Size = UDim2.new(0.62, -4, 1, 0),
+		Font = Theme.Fonts.Body, TextSize = 11, TextColor3 = Theme.Colors.TextDim, TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	local mutationChip = Components.Label(chips, {
+		Name = "MutationStatus", LayoutOrder = 2, Size = UDim2.new(0.38, -4, 1, 0),
+		Font = Theme.Fonts.Body, TextSize = 11, TextColor3 = Theme.Colors.MutationOff,
+		TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+
+	local toast = Components.Panel(regions.Toast, {
+		Name = "EvolveToastPanel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0),
+		Size = UDim2.new(0.9, 0, 0, 78), BackgroundColor3 = Theme.Colors.PanelRaised, BackgroundTransparency = 0.05,
+	})
+	stroke(toast, Theme.Colors.Rift, 0.25, 1.5)
+	local toastTitle = Components.Label(toast, {
+		Name = "EvolveToast", Position = UDim2.new(0, 10, 0, 7), Size = UDim2.new(1, -20, 0, 36),
+		TextSize = 25, Font = Theme.Fonts.Display, TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Theme.Colors.Rift, TextTransparency = 1, TextStrokeTransparency = 1,
+	})
+	local toastSub = Components.Label(toast, {
+		Name = "MutationToast", Position = UDim2.new(0, 10, 0, 43), Size = UDim2.new(1, -20, 0, 22),
+		TextSize = 13, Font = Theme.Fonts.Heading, TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Theme.Colors.MutationOn, TextTransparency = 1, TextStrokeTransparency = 1,
+	})
+	toast.Visible = false
+	local token = 0
 
 	local view = {}
-
 	function view.Set(s)
+		eyebrow.Text = string.format("FORM %02d", s.Stage)
 		stage.Text = string.upper(s.StageName)
+		stage.TextColor3 = Theme.Colors.Text
 		bar.Set(s.Fraction, s.IsMax and "MAX EVOLUTION" or string.format("%d / %d XP", s.XP, s.NextXP), s.StageColor)
 		if s.Mutation ~= "" then
-			mutation.Text = "MUTATION: " .. string.upper(s.Mutation)
+			mutation.Text = "RIFT MUTATION"
 			mutation.TextColor3 = Theme.Colors.MutationOn
+			mutationChip.Text = string.upper(s.Mutation)
+			mutationChip.TextColor3 = Theme.Colors.MutationOn
 		else
-			mutation.Text = "No mutation yet"
-			mutation.TextColor3 = Theme.Colors.MutationOff
+			mutation.Text = "UNMUTATED"
+			mutation.TextColor3 = Theme.Colors.TextMuted
+			mutationChip.Text = "NO MUTATION"
+			mutationChip.TextColor3 = Theme.Colors.MutationOff
 		end
 		if s.Affinity ~= "" then
-			affinity.Text = "Affinity: " .. s.AffinityName .. "  (" .. s.AffinityBonusText .. ")"
-			affinity.TextColor3 = s.AffinityColor
+			affinityChip.Text = string.upper(s.AffinityName) .. "  ·  " .. s.AffinityBonusText
+			affinityChip.TextColor3 = s.AffinityColor
 		else
-			affinity.Text = "Affinity: none yet - gather orbs in a biome zone"
-			affinity.TextColor3 = Theme.Colors.TextDim
+			affinityChip.Text = "NO BIOME AFFINITY"
+			affinityChip.TextColor3 = Theme.Colors.TextDim
 		end
 	end
 
-	local token = 0
 	function view.Celebrate(info)
 		token += 1
 		local mine = token
-		toast.Text = "EVOLVED: " .. string.upper(info.StageName)
-		toast.TextColor3 = info.StageColor
-		toast.TextTransparency = 0
-		toast.TextStrokeTransparency = 0.4
-		if info.Mutation ~= "" then
-			toast2.Text = "MUTATION: " .. string.upper(info.Mutation) .. "!"
-			toast2.TextTransparency = 0
-			toast2.TextStrokeTransparency = 0.4
-		end
-		task.delay(3, function()
+		toast.Visible = true
+		toastTitle.Text = "FORM SHIFT  /  " .. string.upper(info.StageName)
+		toastTitle.TextColor3 = info.StageColor
+		toastTitle.TextTransparency = 0
+		toastTitle.TextStrokeTransparency = 0.55
+		toastSub.Text = info.Mutation ~= "" and ("RIFT AWAKENED  ·  " .. string.upper(info.Mutation)) or "A NEW FORM TAKES SHAPE"
+		toastSub.TextTransparency = 0
+		toastSub.TextStrokeTransparency = 1
+		toast.Size = UDim2.new(0.9, 0, 0, 62)
+		TweenService:Create(toast, TweenInfo.new(Theme.Motion.Celebrate, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0.9, 0, 0, 78)}):Play()
+		task.delay(2.6, function()
 			if mine ~= token then return end
-			local ti = TweenInfo.new(Theme.Motion.Toast)
-			TweenService:Create(toast, ti, {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
-			TweenService:Create(toast2, ti, {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+			local fade = TweenInfo.new(Theme.Motion.Toast)
+			TweenService:Create(toastTitle, fade, {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+			TweenService:Create(toastSub, fade, {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+			task.delay(Theme.Motion.Toast, function()
+				if mine == token then toast.Visible = false end
+			end)
 		end)
 	end
 
