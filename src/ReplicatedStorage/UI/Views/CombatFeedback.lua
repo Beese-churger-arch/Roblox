@@ -37,17 +37,25 @@ function View.Create(regions)
 
 	local view = {}
 	local messageToken = 0
+	local fades = {} -- running fade tweens; a new message must cancel them or they would hide it
 	function view.Message(kind, text, hold)
 		messageToken += 1
 		local mine = messageToken
+		for _, t in ipairs(fades) do t:Cancel() end
+		table.clear(fades)
 		msgText.Text = text
 		msgText.TextColor3 = Theme.Colors[kind] or Theme.Colors.Info
+		msgText.TextTransparency = 0
 		msg.Visible = true
 		msg.BackgroundTransparency = 0.05
 		task.delay(hold or 1.6, function()
 			if mine ~= messageToken then return end
-			TweenService:Create(msg, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
-			TweenService:Create(msgText, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+			local fadeBg = TweenService:Create(msg, TweenInfo.new(0.2), {BackgroundTransparency = 1})
+			local fadeText = TweenService:Create(msgText, TweenInfo.new(0.2), {TextTransparency = 1})
+			table.insert(fades, fadeBg)
+			table.insert(fades, fadeText)
+			fadeBg:Play()
+			fadeText:Play()
 			task.delay(0.22, function()
 				if mine == messageToken then
 					msg.Visible = false

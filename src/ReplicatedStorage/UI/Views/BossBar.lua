@@ -17,7 +17,7 @@ function View.Create(regions)
 	local sigil = Components.Label(panel, {
 		Name = "BossSigil", Position = UDim2.new(0, 12, 0, 7), Size = UDim2.new(0, 26, 0, 24),
 		Font = Theme.Fonts.Display, TextSize = 19, TextColor3 = Theme.Colors.Warning,
-		Text = "✦", TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "★", TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	local name = Components.Label(panel, {
 		Name = "BossName", Position = UDim2.new(0, 42, 0, 7), Size = UDim2.new(0.62, -42, 0, 24),

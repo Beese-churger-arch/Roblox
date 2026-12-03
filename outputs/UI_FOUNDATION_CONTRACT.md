@@ -61,3 +61,11 @@ In a play session set the workspace attribute `DebugUIPreview = true` (on the cl
 
 ## What this does not do yet (from `PRIMAL_SHIFT_UI_AND_IDENTITY.md`)
 The default views reproduce the previous look in the new structure. These are **not** built and are the views' job: the "Field Instrument" styling, the segmented growth bar, the rift-themed plate, and any motion polish. The rift motif on creatures is a separate creature pass.
+
+## Rules learned from the first Studio run of the Field Instrument views
+These were real defects found in testing; the fixes are in `claude/ui-view-fixes`.
+1. **Fonts:** only use glyphs the Gotham fonts contain. Rendered and verified OK: `★ ☆ ◆ ◇ ▲ ● ▶ ✚ ✓ ↗ ◈ • · − » → !`. **Not supported (render as an empty box): `✦ ✧`; `✔` renders as a dim emoji.** Check any new symbol by rendering it before use.
+2. **Fades:** when a view shows something new while an older fade tween is still running, it must cancel the running tweens first (keep them in a list and `Cancel()` them in `Show`/`Message`), then reset transparency. Otherwise the new banner/message appears fully transparent. `tests/UIViewTests.lua` checks this.
+3. **Floating layers:** the evolve toast must not sit in the band the Top stack uses (the boss bar and banner can be up while a player evolves). It now sits at 36% of screen height with a max width of 560 px. A full-width (0.9) panel on a desktop screen is far too wide; cap it with a `UISizeConstraint`.
+4. **Text over decoration:** numbers that sit on a decorated bar (segment dividers) need a higher `ZIndex` than the decoration.
+5. **Minimum text size.** Stacks are scaled to fit the screen, so effective text size = design size x scale. At 390x844 portrait the scale is 0.72, so 10 and 11 px design text is about 7 to 8 px on the phone. At 844x390 landscape (the usual Roblox mobile orientation) the scale is 0.975, so about 10 to 11 px. **Recommendation: 12 design px minimum for anything a player must read; the 10 px "FORM 01" label and the 11 px chip and bar text are currently below that.** This is a styling decision for the Creative Director; it is not enforced by code.
