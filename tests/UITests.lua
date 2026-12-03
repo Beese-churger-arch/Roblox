@@ -1,0 +1,43 @@
+-- Live UI checks. Run in a Studio PLAY session on the CLIENT data model (MCP execute_luau with datamodel_type = Client).
+-- Preview every state first by setting workspace attribute DebugUIPreview = true on the client.
+local player = game.Players.LocalPlayer
+local gui = player.PlayerGui:WaitForChild("PrimalUI", 10)
+local out, fails = {}, 0
+local function check(name, cond) if not cond then fails += 1 end table.insert(out, (cond and "PASS " or "FAIL ") .. name) end
+
+check("PrimalUI exists", gui ~= nil)
+if not gui then return table.concat(out, "\n") end
+
+local function visible(region)
+	local list = {}
+	for _, c in ipairs(region:GetChildren()) do
+		if c:IsA("GuiObject") and c.Visible then table.insert(list, c) end
+	end
+	table.sort(list, function(a, b) return a.AbsolutePosition.Y < b.AbsolutePosition.Y end)
+	return list
+end
+local function noOverlap(region, label)
+	local list, ok = visible(region), true
+	for i = 1, #list - 1 do
+		if list[i].AbsolutePosition.Y + list[i].AbsoluteSize.Y > list[i + 1].AbsolutePosition.Y + 1 then ok = false end
+	end
+	check(label .. " children don't overlap", ok)
+end
+local function insideArea(region, label)
+	local p, s, gp, gs = region.AbsolutePosition, region.AbsoluteSize, gui.AbsolutePosition, gui.AbsoluteSize
+	check(label .. " inside the safe area", p.X >= gp.X - 1 and p.Y >= gp.Y - 1 and p.X + s.X <= gp.X + gs.X + 1 and p.Y + s.Y <= gp.Y + gs.Y + 1)
+end
+
+for _, n in ipairs({"EvolutionPlate", "HealthBar", "CombatMessage"}) do check("Bottom has " .. n, gui.Bottom:FindFirstChild(n) ~= nil) end
+for _, n in ipairs({"BossBar", "EventBanner"}) do check("Top has " .. n, gui.Top:FindFirstChild(n) ~= nil) end
+noOverlap(gui.Bottom, "Bottom")
+noOverlap(gui.Top, "Top")
+insideArea(gui.Bottom, "Bottom")
+insideArea(gui.Top, "Top")
+
+local hum = player.Character:WaitForChild("Humanoid")
+check("plate stage text matches StageName", gui.Bottom.EvolutionPlate.Stage.Text == string.upper(player:GetAttribute("StageName")))
+check("health text matches humanoid", gui.Bottom.HealthBar.Text.Text == string.format("%d / %d", math.ceil(hum.Health), math.ceil(hum.MaxHealth)))
+
+table.insert(out, string.format("--- %d checks, %d failed ---", #out - 1, fails))
+return table.concat(out, "\n")

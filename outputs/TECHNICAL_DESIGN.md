@@ -1,7 +1,7 @@
 # PRIMAL SHIFT — Technical Design
 
 **Owner:** Claude (Technical Director)
-**Last updated:** 2026-11-30 (Batch 3: hardening, silhouettes, Hollow King, orb surge)
+**Last updated:** 2026-12-03 (UI foundation added after Batch 3)
 **Scope:** Implementation state of the Roblox place. Creative intent lives in `outputs/GAME_BIBLE.md`.
 
 ## Status labels
@@ -19,7 +19,8 @@
 | ReplicatedStorage/Remotes | `EvolveNotice`, `Bite`, `CombatFeedback`, `WorldEvent` | Evolution popup; bite request; combat feedback; world events (boss, banners) |
 | ServerScriptService | `Main` | Bootstraps players, autosave, orbs, combat, events, boss |
 | ServerScriptService/Modules | `DataService`, `Progression`, `CreatureVisual`, `OrbService`, `CombatService`, `EventService`, `BossService` | See below |
-| StarterPlayerScripts | `HUD`, `CombatClient`, `WorldClient` | Stage/XP HUD; health, bite input, feedback; boss bar, countdown, banners |
+| StarterPlayerScripts | `UIController` | Wires game state and input to the UI views (replaced `HUD`, `CombatClient`, `WorldClient`) |
+| ReplicatedStorage/UI | `Theme`, `Components`, `Layout`, `Views/*` | UI foundation: see `outputs/UI_FOUNDATION_CONTRACT.md` |
 | `tests/`, `tools/` | `CombatTests`, `BossTests`, `arena_setup` | Rule tests; arena builder |
 
 Design rule: **the server owns progression, combat and bosses.** Clients send only a parameterless bite request.
@@ -85,3 +86,10 @@ Workspace attributes: `DebugBoss = true` (3s warning), `DebugBossHealth`, `Debug
 1. Two-player Studio playtest of PvP, the boss and the orb surge (Test → Clients and Servers → Start with 2 players).
 2. Balance pass from that playtest.
 3. Arena boundary, boss collision, and a second boss only if the first lands well.
+
+## UI foundation (added after Batch 3)
+The three client scripts were replaced by a split structure so ChatGPT can restyle the UI without touching game logic: `Layout` (Claude) builds scaled, safe-area-aware regions; `UIController` (Claude) wires state, input and events; `Theme` and `Views/*` (ChatGPT) own every visual. Full contract in `outputs/UI_FOUNDATION_CONTRACT.md`.
+- A view that errors or lacks a required function is replaced by a no-op, its leftovers are removed, and a `[UI]` warning is logged (fault-injection tested).
+- Layout fixes the overflow of the old fixed-pixel UI (460 to 800 px wide elements): stacks are scaled as a whole, 0.5x to 1.2x, from the real usable area.
+- Enum note: the safe-area member is `Enum.ScreenInsets.CoreUISafeInsets`. A first attempt with the wrong name left the UI off-screen in testing, so the code now uses the exact name and keeps the engine default if it is ever missing.
+- Behavior is unchanged; the default views reproduce the previous look. The identity/restyle work in `PRIMAL_SHIFT_UI_AND_IDENTITY.md` is not built yet.
