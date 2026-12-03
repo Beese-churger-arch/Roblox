@@ -1,22 +1,16 @@
 -- HealthBar.Create(regions) -> {Set(current, max)}
+-- Keep the text label directly under HealthBar; tests and preview tools read this stable path.
 local Theme = require(script.Parent.Parent.Theme)
 local Components = require(script.Parent.Parent.Components)
 
 local View = {}
 function View.Create(regions)
-	local root = Components.Panel(regions.Bottom, {
-		Name = "HealthBar", Size = UDim2.new(1, 0, 0, 23), LayoutOrder = 2,
-		BackgroundColor3 = Theme.Colors.PanelRaised, BackgroundTransparency = 0.12,
+	local bar = Components.Bar(regions.Bottom, {
+		Name = "HealthBar", Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2,
+		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 11,
 	})
-	local label = Components.Label(root, {
-		Name = "HealthLabel", Position = UDim2.new(0, 10, 0, 1), Size = UDim2.new(0, 64, 1, -2),
-		Font = Theme.Fonts.Display, TextSize = 10, TextColor3 = Theme.Colors.Health,
-		Text = "VITALS",
-	})
-	local bar = Components.Bar(root, {
-		Name = "HealthTrack", Position = UDim2.new(0, 70, 0, 5), Size = UDim2.new(1, -80, 0, 13),
-		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 9,
-	})
+	bar.Text.Name = "Text"
+	bar.Text.Font = Theme.Fonts.Heading
 	bar.Text.TextColor3 = Theme.Colors.Text
 	local view = {}
 	function view.Set(current, max)
