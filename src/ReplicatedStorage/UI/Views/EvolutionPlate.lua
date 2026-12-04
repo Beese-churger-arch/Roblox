@@ -32,7 +32,7 @@ function View.Create(regions)
 
 	local eyebrow = Components.Label(plate, {
 		Name = "StageIndex", Position = UDim2.new(0, 16, 0, 7), Size = UDim2.new(0, 92, 0, 14),
-		Font = Theme.Fonts.Body, TextSize = 10, TextColor3 = Theme.Colors.TextMuted, Text = "FORM 01",
+		Font = Theme.Fonts.Body, TextSize = 12, TextColor3 = Theme.Colors.TextMuted, Text = "FORM 01",
 	})
 	local stage = Components.Label(plate, {
 		Name = "Stage", Position = UDim2.new(0, 15, 0, 20), Size = UDim2.new(0.43, 0, 0, 32),
@@ -50,7 +50,7 @@ function View.Create(regions)
 	})
 	local bar = Components.Bar(plate, {
 		Name = "XPBar", Position = UDim2.new(0, 15, 0, 58), Size = UDim2.new(1, -30, 0, 22),
-		BackColor = Theme.Colors.XPBack, FillColor = Theme.Colors.RiftDeep, TextSize = 11,
+		BackColor = Theme.Colors.XPBack, FillColor = Theme.Colors.RiftDeep, TextSize = 12,
 	})
 	bar.Fill.Name = "RiftFill"
 	local segments = Instance.new("Frame")
@@ -86,11 +86,11 @@ function View.Create(regions)
 
 	local affinityChip = Components.Label(chips, {
 		Name = "Affinity", LayoutOrder = 1, Size = UDim2.new(0.62, -4, 1, 0),
-		Font = Theme.Fonts.Body, TextSize = 11, TextColor3 = Theme.Colors.TextDim, TextTruncate = Enum.TextTruncate.AtEnd,
+		Font = Theme.Fonts.Body, TextSize = 12, TextColor3 = Theme.Colors.TextDim, TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 	local mutationChip = Components.Label(chips, {
 		Name = "MutationStatus", LayoutOrder = 2, Size = UDim2.new(0.38, -4, 1, 0),
-		Font = Theme.Fonts.Body, TextSize = 11, TextColor3 = Theme.Colors.MutationOff,
+		Font = Theme.Fonts.Body, TextSize = 12, TextColor3 = Theme.Colors.MutationOff,
 		TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 

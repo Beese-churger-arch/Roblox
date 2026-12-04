@@ -30,7 +30,7 @@ function View.Create(regions)
 	})
 	local bar = Components.Bar(panel, {
 		Name = "BossHealth", Position = UDim2.new(0, 12, 0, 42), Size = UDim2.new(1, -24, 0, 22),
-		BackColor = Theme.Colors.BossBack, FillColor = Theme.Colors.BossFill, TextSize = 11,
+		BackColor = Theme.Colors.BossBack, FillColor = Theme.Colors.BossFill, TextSize = 12,
 	})
 	bar.Text.TextColor3 = Theme.Colors.Text
 	local view = {}
