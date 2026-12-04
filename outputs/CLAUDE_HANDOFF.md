@@ -1,0 +1,43 @@
+# PRIMAL SHIFT — Technical handoff for a new Claude chat
+
+**Written:** 2026-12-04 by Claude (Technical Director). Read this first, then `outputs/TECHNICAL_DESIGN.md` for detail. It contains no credentials.
+
+## The project
+A Roblox collect → fight → evolve game ("PRIMAL SHIFT"), inspired by the structure of trending evolution games but with its own identity. Built for virality: instant play, PvP, boss events, mutations, biome affinity.
+- **Game Director (final say):** the user. **Creative Director:** ChatGPT (lore, names, art, UI style; writes handoffs into `outputs/`). **Technical Director:** Claude (architecture, Luau, Studio, tests).
+- ChatGPT cannot talk to Claude; the user bridges. Handoff blocks use: Decided / Proposed / Open questions / Notes for the other side.
+- The user is on a free Claude plan: keep replies short, avoid pasting code twice (see Rojo), prefer fresh chats per batch.
+
+## Approved decisions
+Concept PRIMAL SHIFT; 8 stages (Spark, Drifter, Stalker, Predator, Titan, Colossus, Primordial, Sovereign); biome affinity in the MVP; mutations permanent once obtained (Chromatic 5%, Volatile 1%, Celestial 0.1%, rolled on evolve); **no XP or stage loss on death**; biomes **Cinderfall** (Volcano), **Rimeglass** (Ice), **Thunderreach** (Storm), Cradle is a neutral hub; boss: The Hollow King.
+
+## What exists (all in `src/`, mirrored in the published Studio place)
+| Area | State |
+| --- | --- |
+| Arena, orbs, XP, 8-stage evolution, mutations, affinity | Built and verified (single player) |
+| Server-validated bite combat, stage-gap rule (3+ stages apart can't fight), kill XP, anti-farming, spawn shield | Built; rule tests pass (27/27); **real two-player fights not yet tested** |
+| Stage-specific creature silhouettes (primitives) | Built and screenshot-checked; lighting is bright late afternoon for readability |
+| The Hollow King boss (framework, 2 telegraphed attacks, rewards by damage share), orb surge event | Built; rule tests pass (20/20); live single-player flow verified |
+| UI foundation: `Layout` + `UIController` (Claude), `Theme` + `Views/*` (ChatGPT's Field Instrument styling) | Built, tested, defects fixed (PR #10) |
+| DataStore saving | Written, **never tested** (needs published place with Studio API access) |
+
+## Repo and workflow
+- Repo: `Beese-churger-arch/Roblox` (public). Work on a `claude/...` branch and open a PR; never push to `master`. ChatGPT uses `chatgpt/...` branches.
+- **GitHub access:** the earlier fine-grained token was pasted in chat and **should be revoked**. Ask the user for a new repo-scoped, short-expiry token only when a push is needed; never write it to files or memory. Public clone works without a token; the GitHub web page blocks fetching, so clone with `git` in the sandbox.
+- **Rojo (`default.project.json`):** maps `src/` into Studio. After the user runs it, write each script once in the repo and Rojo syncs it; do not paste scripts into Studio. It leaves instances it does not know about (the four RemoteEvents, Arena, Baseplate) alone. First connection overwrites Studio scripts with the repo versions, so save a copy of the place first.
+- **Studio via MCP:** the Studio connection id changes between sessions, so call `list_roblox_studios` first and re-check state. Unsaved edits survived every reconnect so far, but save and publish after each batch.
+- **Tests** (`tests/`, header says where to run each): `CombatTests` and `BossTests` run on the server data model in a play session (an Edit-mode `require` caches an old `Config`); `LayoutTests` runs anywhere; `UITests` and `UIViewTests` run on the client data model in play.
+- **Studio-only debug hooks** (workspace attributes): `DebugBoss = true` (3s warning; plus `DebugBossHealth`, `DebugBossDuration`), `DebugSurge = true`, `DebugUIPreview = true` (set on the client; cycles every UI state).
+- **Gotchas learned:** safe-area member is `Enum.ScreenInsets.CoreUISafeInsets`; Gotham lacks `✦ ✧` (renders as boxes); a UI view that shows something new must cancel running fade tweens (see `UI_FOUNDATION_CONTRACT.md`).
+- Graphify has the repo indexed (read-only); useful for "who calls X / what breaks if I change Y".
+
+## Open items, most important first
+1. **Two-player playtest** (Test → Clients and Servers → Start with 2 players): PvP damage, kill credit and XP, boss with several players, orb surge. Nothing multiplayer has been tested.
+2. **Boss tuning:** a standing solo player dies in about 8 to 10 seconds, and a solo full-contribution win pays 1500 XP (a multi-stage jump). Candidates: lower damage percentages or longer attack interval at low player counts; shrink the reward pool for small groups.
+3. **Saving:** enable "Studio Access to API Services" in Game Settings → Security, then test save and load.
+4. **Phones:** the mobile BITE button uses Roblox's default position; text under about 12 design px is 7 to 8 px on a portrait phone (ChatGPT's call; recommended 12 px minimum). Not tested on a device.
+5. Combat hitbox is still human-sized (reach uses creature size, so only collisions are affected); no arena boundary; the boss has no collision and only simple animation.
+6. Not built: the "rift" motif on creatures (ChatGPT's UI/identity doc), Evolution Echo, pets, rebirth, daily rewards, second boss, mutation catalyst.
+
+## Suggested next steps
+Playtest and tune (1 to 3) → merge `claude/rojo-and-handoff` → decide with ChatGPT whether the rift creature pass or a second boss is next.
