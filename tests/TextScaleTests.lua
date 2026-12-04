@@ -2,8 +2,8 @@
 -- Part 1 is pure and runs anywhere in Studio (command bar, Edit mode). It uses Layout.ComputeScale.
 -- Part 2 scans the live UI and needs a PLAY session on the CLIENT data model (MCP execute_luau, datamodel_type = Client).
 local Layout = require(game.ReplicatedStorage.UI.Layout)
-local out, fails = {}, 0
-local function check(name, cond) if not cond then fails += 1 end table.insert(out, (cond and "PASS " or "FAIL ") .. name) end
+local out, fails, checks = {}, 0, 0 -- checks counts assertions only; INFO lines are not checks
+local function check(name, cond) checks += 1 if not cond then fails += 1 end table.insert(out, (cond and "PASS " or "FAIL ") .. name) end
 local function report(text) table.insert(out, "INFO " .. text) end
 
 local FLOOR = 12 -- design px: minimum for any text a player must read
@@ -50,5 +50,5 @@ else
 	report("live label scan skipped (needs a play session on the client with PrimalUI)")
 end
 
-table.insert(out, string.format("--- %d checks, %d failed ---", #out, fails))
+table.insert(out, string.format("--- %d checks, %d failed ---", checks, fails))
 return table.concat(out, "\n")
