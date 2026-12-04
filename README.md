@@ -17,3 +17,10 @@ Competitive evolution game: collect energy, fight, evolve, adapt to biomes.
 - Studio is the source of truth for the live game; `src/` is re-exported after each batch.
 - `ReplicatedStorage.Remotes` holds four RemoteEvents (`EvolveNotice`, `Bite`, `CombatFeedback`, `WorldEvent`) created in Studio, not in code.
 - Branches: `master` is protected by convention; Claude works on `claude/technical` and opens pull requests.
+
+## Syncing with Studio (Rojo)
+`default.project.json` maps `src/` into the place (`ReplicatedStorage`, `ServerScriptService`, `StarterPlayerScripts`). Edit scripts in the repo and Rojo pushes them to Studio, so each script is written once.
+1. Install the Rojo plugin in Studio and the Rojo CLI (`rojo` 7.x) on your computer.
+2. In this folder run `rojo serve`, then press Connect in the Studio plugin.
+3. The first sync replaces Studio scripts with the repo versions: **save a copy of the place first.**
+`$ignoreUnknownInstances` is on, so things that only exist in Studio (the four RemoteEvents under `ReplicatedStorage.Remotes`, the Arena, the Baseplate) are left alone. `tests/` and `tools/` are not synced.
