@@ -7,7 +7,7 @@ local View = {}
 function View.Create(regions)
 	local bar = Components.Bar(regions.Bottom, {
 		Name = "HealthBar", Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2,
-		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 11,
+		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 12,
 	})
 	bar.Text.Name = "Text"
 	bar.Text.Font = Theme.Fonts.Heading
