@@ -32,13 +32,37 @@ check("pool: 5 participants = 1500 (full)", BS.RewardPool(5) == 1500)
 check("pool: 10 participants stays 1500", BS.RewardPool(10) == 1500)
 check("pool: 0 participants treated as 1", BS.RewardPool(0) == 300)
 check("solo full-contribution win = 300", BS.RewardFor(1000, 1000, true, 1) == 300)
-check("5 players, sole damage dealer = 1500", BS.RewardFor(1000, 1000, true, 5) == 1500)
-check("5 players, 10% share = 150", BS.RewardFor(100, 1000, true, 5) == 150)
-check("tiny share floors to the 100 minimum", BS.RewardFor(1, 1000, true, 5) == 100)
 check("solo escape = 75 (300 x 25%)", BS.RewardFor(1000, 1000, false, 1) == 75)
-check("escape, 10% of a 5-player pool = 37", BS.RewardFor(100, 1000, false, 5) == 37)
-check("no damage = 0", BS.RewardFor(0, 1000, true, 5) == 0)
-check("nobody damaged = 0", BS.RewardFor(5, 0, true, 5) == 0)
+-- everyone gets a base first (100, or pool / participants if the pool is too small), then the rest is split by damage share
+check("5 players, equal shares: 300 each", BS.RewardFor(200, 1000, true, 5) == 300)
+local top, small = BS.RewardFor(700, 1000, true, 5), BS.RewardFor(75, 1000, true, 5)
+check("5 players, 70% dealer = 800 and a 7.5% dealer = 175", top == 800 and small == 175)
+check("that split pays exactly the pool (1500)", top + 4 * small == 1500)
+local dominant, tiny = BS.RewardFor(960, 1000, true, 5), BS.RewardFor(10, 1000, true, 5)
+check("96% dealer + four 1% dealers never exceeds the pool (was 1840)", dominant + 4 * tiny <= 1500)
+check("a tiny share still gets the 100 minimum when the pool allows", tiny >= 100)
+check("20 participants: pool cannot cover 100 each, 75 each", BS.RewardFor(50, 1000, true, 20) == 75)
+check("escape pays 25%: 5 players, 70% dealer = 200", BS.RewardFor(700, 1000, false, 5) == 200)
+check("no damage = 0, nobody damaged = 0", BS.RewardFor(0, 1000, true, 5) == 0 and BS.RewardFor(5, 0, true, 5) == 0)
+
+-- property: the total paid never exceeds the pool, for 1 to 30 participants with very uneven damage
+do
+	local rng = Random.new(12345)
+	local violations = 0
+	for n = 1, 30 do
+		for _ = 1, 200 do
+			local dmg, total = {}, 0
+			for i = 1, n do
+				dmg[i] = math.floor(rng:NextNumber() ^ 3 * 1000) + 1
+				total += dmg[i]
+			end
+			local paid = 0
+			for i = 1, n do paid += BS.RewardFor(dmg[i], total, true, n) end
+			if paid > BS.RewardPool(n) then violations += 1 end
+		end
+	end
+	check("6000 random uneven splits never pay more than the pool", violations == 0)
+end
 
 -- boss damage multiplier by server size
 local function near(a, b) return math.abs(a - b) < 0.001 end
