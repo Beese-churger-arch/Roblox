@@ -59,3 +59,31 @@ bloom.Intensity = 0.7
 bloom.Size = 24
 bloom.Threshold = 1.2
 bloom.Parent = Lighting
+
+-- Boundary: invisible walls just outside the three biome discs, with a faint glowing edge strip so players can see it.
+-- Biome extents: x -150..150, z -165..110. Walls sit at x +-175, z -195..140. Run after the arena above.
+local boundary = Instance.new("Folder")
+boundary.Name = "Boundary"
+boundary.Parent = arena
+local minX, maxX, minZ, maxZ = -175, 175, -195, 140
+local height, thick = 80, 4
+local cx, cz = (minX + maxX) / 2, (minZ + maxZ) / 2
+local function wall(name, size, pos)
+	local p = Instance.new("Part")
+	p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.Transparency, p.Size, p.Position = name, true, true, false, 1, size, pos
+	p.Parent = boundary
+end
+local function strip(name, size, pos)
+	local p = Instance.new("Part")
+	p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = name, true, false, false, false
+	p.Material, p.Color, p.Transparency, p.Size, p.Position = Enum.Material.Neon, Color3.fromRGB(120, 200, 190), 0.45, size, pos
+	p.Parent = boundary
+end
+wall("WallNorth", Vector3.new(maxX - minX + 2 * thick, height, thick), Vector3.new(cx, height / 2, maxZ + thick / 2))
+wall("WallSouth", Vector3.new(maxX - minX + 2 * thick, height, thick), Vector3.new(cx, height / 2, minZ - thick / 2))
+wall("WallEast", Vector3.new(thick, height, maxZ - minZ), Vector3.new(maxX + thick / 2, height / 2, cz))
+wall("WallWest", Vector3.new(thick, height, maxZ - minZ), Vector3.new(minX - thick / 2, height / 2, cz))
+strip("EdgeNorth", Vector3.new(maxX - minX, 0.3, 1), Vector3.new(cx, 0.2, maxZ - 0.5))
+strip("EdgeSouth", Vector3.new(maxX - minX, 0.3, 1), Vector3.new(cx, 0.2, minZ + 0.5))
+strip("EdgeEast", Vector3.new(1, 0.3, maxZ - minZ), Vector3.new(maxX - 0.5, 0.2, cz))
+strip("EdgeWest", Vector3.new(1, 0.3, maxZ - minZ), Vector3.new(minX + 0.5, 0.2, cz))

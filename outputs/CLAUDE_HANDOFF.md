@@ -33,10 +33,10 @@ Concept PRIMAL SHIFT; 8 stages (Spark, Drifter, Stalker, Predator, Titan, Coloss
 
 ## Open items, most important first
 1. **Two-player playtest** (Test → Clients and Servers → Start with 2 players): PvP damage, kill credit and XP, boss with several players, orb surge. Nothing multiplayer has been tested.
-2. **Boss tuning:** a standing solo player dies in about 8 to 10 seconds, and a solo full-contribution win pays 1500 XP (a multi-stage jump). Candidates: lower damage percentages or longer attack interval at low player counts; shrink the reward pool for small groups.
-3. **Saving:** enable "Studio Access to API Services" in Game Settings → Security, then test save and load.
+2. **Boss tuning (first pass done, still a guess):** boss damage is halved for a solo player and rises to full at 4 players; the reward pool is 300 XP per participant up to 1500. Needs real multiplayer feel before further changes.
+3. **Saving: verified** by `tests/SaveTests.lua` and by a real saved record loading on join. Still untested: autosave timing, `BindToClose`, a failed load not overwriting a save. With API access on, Studio playtests save to the real key.
 4. **Phones:** the mobile BITE button uses Roblox's default position; text under about 12 design px is 7 to 8 px on a portrait phone (ChatGPT's call; recommended 12 px minimum). Not tested on a device.
-5. Combat hitbox is still human-sized (reach uses creature size, so only collisions are affected); no arena boundary; the boss has no collision and only simple animation.
+5. Combat hitbox is still human-sized (reach uses creature size, so only collisions are affected); the boss has no collision and only simple animation. The arena boundary is now built (invisible walls with a glowing edge strip).
 6. Not built: the "rift" motif on creatures (ChatGPT's UI/identity doc), Evolution Echo, pets, rebirth, daily rewards, second boss, mutation catalyst.
 
 ## Suggested next steps
