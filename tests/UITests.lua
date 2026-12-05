@@ -39,5 +39,5 @@ local hum = player.Character:WaitForChild("Humanoid")
 check("plate stage text matches StageName", gui.Bottom.EvolutionPlate.Stage.Text == string.upper(player:GetAttribute("StageName")))
 check("health text matches humanoid", gui.Bottom.HealthBar.Text.Text == string.format("%d / %d", math.ceil(hum.Health), math.ceil(hum.MaxHealth)))
 
-table.insert(out, string.format("--- %d checks, %d failed ---", #out - 1, fails))
+table.insert(out, string.format("--- %d checks, %d failed ---", #out, fails))
 return table.concat(out, "\n")
