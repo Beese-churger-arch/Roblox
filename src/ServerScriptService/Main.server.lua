@@ -34,6 +34,22 @@ task.spawn(function()
 end)
 
 OrbService.Start()
+
+-- Studio only: set workspace attribute DebugResetSave = true to reset your saved character to a fresh Stage 1.
+-- It backs the old record up first (Backup_P_<userid>_<time>) and then kicks you; press Play again.
+if game:GetService("RunService"):IsStudio() then
+	workspace:GetAttributeChangedSignal("DebugResetSave"):Connect(function()
+		if not workspace:GetAttribute("DebugResetSave") then return end
+		workspace:SetAttribute("DebugResetSave", false)
+		for _, player in ipairs(Players:GetPlayers()) do
+			local ok, backupKey = DataService.Reset(player)
+			if ok then
+				print("[Save] reset " .. player.Name .. "; backup at " .. backupKey)
+				player:Kick("Save reset to a fresh Stage 1 character. Press Play again.")
+			end
+		end
+	end)
+end
 CombatService.Start()
 EventService.Start()
 BossService.Start()

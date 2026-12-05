@@ -67,4 +67,22 @@ function DataService.Release(player)
 	cache[player] = nil
 end
 
+-- Studio-only tooling (called from Main): resets a player's progress to a fresh Stage 1 character.
+-- The current record is copied to a Backup_ key first; the new defaults are saved when the player leaves.
+function DataService.Reset(player)
+	local data = cache[player]
+	if not data or data._noSave or not store then return false end
+	local backupKey = "Backup_P_" .. player.UserId .. "_" .. os.date("!%Y%m%d_%H%M%S")
+	local ok, err = pcall(function()
+		store:SetAsync(backupKey, {XP = data.XP, Kills = data.Kills, Mutation = data.Mutation, Affinity = data.Affinity, Orbs = data.Orbs})
+	end)
+	if not ok then
+		warn("[DataService] reset aborted, backup failed: " .. tostring(err))
+		return false
+	end
+	cache[player] = defaults()
+	cache[player]._noSave = false
+	return true, backupKey
+end
+
 return DataService
