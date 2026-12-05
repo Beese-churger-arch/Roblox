@@ -45,9 +45,15 @@ function BossService.RewardPool(participants)
 	return math.min(C.RewardPoolXP, C.RewardPoolPerPlayerXP * math.max(participants, 1))
 end
 
+-- Everyone who dealt damage is guaranteed a base amount first, then the rest of the pool is split by damage share,
+-- so the total paid out can never exceed the pool. The base is MinRewardXP, or pool / participants when the
+-- pool is too small to give everyone the minimum (more than 15 participants).
 function BossService.RewardFor(damage, total, defeated, participants)
 	if damage <= 0 or total <= 0 then return 0 end
-	local xp = math.max(C.MinRewardXP, math.floor(BossService.RewardPool(participants or 1) * damage / total))
+	participants = math.max(participants or 1, 1)
+	local pool = BossService.RewardPool(participants)
+	local base = math.min(C.MinRewardXP, math.floor(pool / participants))
+	local xp = base + math.floor((pool - base * participants) * damage / total)
 	if not defeated then xp = math.floor(xp * C.FailRewardMult) end
 	return xp
 end
