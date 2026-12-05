@@ -104,3 +104,6 @@ The three client scripts were replaced by a split structure so ChatGPT can resty
 
 ## Reward fix (review follow-up)
 `BossService.RewardFor` was changed so the total payout can never exceed the pool. `tests/BossTests.lua` has the cases from the review plus a property test (6,000 random uneven splits for 1 to 30 participants, zero violations). Ran live in a play session: 14 of 14 passed.
+
+## Studio save reset hook
+`workspace` attribute `DebugResetSave = true` (Studio only, set on the server) calls `DataService.Reset` for every player: the in-memory record is first copied to a `Backup_P_<userid>_<UTC time>` key (aborts if the backup fails), the cache is replaced by fresh defaults, and the player is kicked so their defaults are saved on leave. Needed because a reset written from outside the game is overwritten when the play session ends. Used on 2026-12-05 to reset the test character from Stage 5 (7,565 XP, Chromatic, Storm affinity) to a fresh Stage 1 before the two-player playtest; the old character is in the backup key. Verified: the live record reads XP 0, no mutation, zero orb counts; the backup holds the old values. A matching restore hook does not exist yet.
