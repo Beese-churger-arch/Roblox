@@ -68,6 +68,9 @@ Config.Boss = {
 	RewardPoolXP = 1500,      -- split by damage contribution
 	MinRewardXP = 100,        -- minimum for anyone who dealt damage
 	FailRewardMult = 0.25,    -- reward multiplier if the boss escapes
+	RewardPoolPerPlayerXP = 300, -- the pool grows by this per player who dealt damage, up to RewardPoolXP (a solo win pays 300)
+	SmallGroupDamageMult = 0.5,  -- boss damage multiplier with one player in the server...
+	FullDamagePlayers = 4,       -- ...rising linearly to 1.0 at this many players
 }
 
 -- Recurring world events

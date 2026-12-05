@@ -39,11 +39,23 @@ function BossService.InFrontBox(cf, pos, length, width)
 	return math.abs(lp.X) <= width / 2 and lp.Z <= 2 and lp.Z >= -length
 end
 
-function BossService.RewardFor(damage, total, defeated)
+-- The pool grows with the number of players who dealt damage (up to RewardPoolXP), so a lone winner
+-- gets RewardPoolPerPlayerXP instead of the whole pool.
+function BossService.RewardPool(participants)
+	return math.min(C.RewardPoolXP, C.RewardPoolPerPlayerXP * math.max(participants, 1))
+end
+
+function BossService.RewardFor(damage, total, defeated, participants)
 	if damage <= 0 or total <= 0 then return 0 end
-	local xp = math.max(C.MinRewardXP, math.floor(C.RewardPoolXP * damage / total))
+	local xp = math.max(C.MinRewardXP, math.floor(BossService.RewardPool(participants or 1) * damage / total))
 	if not defeated then xp = math.floor(xp * C.FailRewardMult) end
 	return xp
+end
+
+-- Small servers take less boss damage (a lone player cannot spread the attacks around).
+function BossService.DamageMultiplier(playerCount)
+	local m = C.SmallGroupDamageMult
+	return math.clamp(m + (1 - m) * (playerCount - 1) / (C.FullDamagePlayers - 1), m, 1)
 end
 
 -- ===== Public interface used by CombatService =====
@@ -145,9 +157,10 @@ local function alivePlayers()
 end
 
 local function damagePlayers(predicate, pct)
+	local mult = BossService.DamageMultiplier(#Players:GetPlayers())
 	for _, f in ipairs(alivePlayers()) do
 		if predicate(f.Root.Position) then
-			f.Hum:TakeDamage(f.Hum.MaxHealth * pct)
+			f.Hum:TakeDamage(f.Hum.MaxHealth * pct * mult)
 			Feedback:FireClient(f.Player, "Damaged")
 		end
 	end
@@ -322,11 +335,14 @@ local function runEncounter(warning)
 	local defeated = bossHealth <= 0
 	bossModel:SetAttribute("Health", bossHealth)
 	WorldEvent:FireAllClients("Health", bossHealth, bossMax)
-	local total = 0
-	for _, d in pairs(contributions) do total += d end
+	local total, participants = 0, 0
+	for _, d in pairs(contributions) do
+		total += d
+		participants += 1
+	end
 	for _, p in ipairs(Players:GetPlayers()) do
 		local dmg = contributions[p.UserId] or 0
-		local xp = BossService.RewardFor(dmg, total, defeated)
+		local xp = BossService.RewardFor(dmg, total, defeated, participants)
 		if xp > 0 then Progression.AddXP(p, xp) end
 		sendTo(p, "End", defeated and "Defeated" or "Escaped", xp, total > 0 and math.floor(dmg / total * 100 + 0.5) or 0)
 	end

@@ -1,7 +1,7 @@
 # PRIMAL SHIFT — Technical Design
 
 **Owner:** Claude (Technical Director)
-**Last updated:** 2026-12-03 (UI foundation added after Batch 3)
+**Last updated:** 2026-12-04 (readiness pass after the UI foundation)
 **Scope:** Implementation state of the Roblox place. Creative intent lives in `outputs/GAME_BIBLE.md`.
 
 ## Status labels
@@ -93,3 +93,11 @@ The three client scripts were replaced by a split structure so ChatGPT can resty
 - Layout fixes the overflow of the old fixed-pixel UI (460 to 800 px wide elements): stacks are scaled as a whole, 0.5x to 1.2x, from the real usable area.
 - Enum note: the safe-area member is `Enum.ScreenInsets.CoreUISafeInsets`. A first attempt with the wrong name left the UI off-screen in testing, so the code now uses the exact name and keeps the engine default if it is ever missing.
 - Behavior is unchanged; the default views reproduce the previous look. The identity/restyle work in `PRIMAL_SHIFT_UI_AND_IDENTITY.md` is not built yet.
+
+## Readiness pass (before the first multiplayer playtest)
+- **Arena boundary:** four invisible walls (80 studs high) just outside the three biome discs, x +-175 and z -195..140, with a faint glowing edge strip. Tested live: walking into each wall and jumping at the east wall all held. The boundary is built by `tools/arena_setup.lua` (and exists in the published place).
+- **Boss damage scales with server size:** `Config.Boss.SmallGroupDamageMult = 0.5` at one player, rising linearly to 1.0 at `FullDamagePlayers = 4`. Measured live with one player: slam 15.0% of max health (was 30%), bite 22.5% (was 45%), zone ticks 1.5% (was 3%). This is a first guess; it needs a real playtest.
+- **Boss reward pool scales with participants:** the pool is `RewardPoolPerPlayerXP = 300` per player who dealt damage, capped at `RewardPoolXP = 1500`. A solo win now pays 300 (was 1500); five or more participants split the full 1500. Minimum 100, escape multiplier 0.25 unchanged.
+- **Saving verified:** `tests/SaveTests.lua` does a real DataStore round trip with a fake player id (XP, Kills, Mutation, Affinity and orb counts survive save and reload; no internal flags stored; the test record is removed). Separately, the test character's real record (Stage 5, 7,527 XP, Chromatic, Storm affinity) had been saved by earlier playtests and loaded correctly on join. Not tested: autosave timing, `BindToClose`, and a failed-load being protected from overwriting.
+- **Tests:** `BossTests.lua` now has 33 checks (reward pool, reward, damage multiplier added); `SaveTests.lua` is new. In a live play session I ran the reward-pool, reward and damage-multiplier checks (23 checks in total with a few of the older helper checks) and the save round trip: all passed. I did not re-run the complete edited `BossTests.lua` file.
+- **Note:** with Studio API access on, every Studio playtest now saves its character to the real key for that user. A test character can therefore start at a high stage.
