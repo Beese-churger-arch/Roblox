@@ -1,7 +1,7 @@
 # PRIMAL SHIFT — Technical Design
 
 **Owner:** Claude (Technical Director)
-**Last updated:** 2026-12-04 (readiness pass after the UI foundation)
+**Last updated:** 2026-12-05 (rift creature pass)
 **Scope:** Implementation state of the Roblox place. Creative intent lives in `outputs/GAME_BIBLE.md`.
 
 ## Status labels
@@ -107,3 +107,9 @@ The three client scripts were replaced by a split structure so ChatGPT can resty
 
 ## Studio save reset hook
 `workspace` attribute `DebugResetSave = true` (Studio only, set on the server) calls `DataService.Reset` for every player: the in-memory record is first copied to a `Backup_P_<userid>_<UTC time>` key (aborts if the backup fails), the cache is replaced by fresh defaults, and the player is kicked so their defaults are saved on leave. Needed because a reset written from outside the game is overwritten when the play session ends. Used on 2026-12-05 to reset the test character from Stage 5 (7,565 XP, Chromatic, Storm affinity) to a fresh Stage 1 before the two-player playtest; the old character is in the backup key. Verified: the live record reads XP 0, no mutation, zero orb counts; the backup holds the old values. A matching restore hook does not exist yet.
+
+## Rift creature pass
+`CreatureVisual` was rebuilt to ChatGPT's Rift-Born brief (`PRIMAL_SHIFT_UI_AND_IDENTITY.md`): rich non-glowing midtone bodies, and the rift as the brightest element, a warm bone-white core inside a narrow edge that biome affinity tints (default teal; Volcano, Ice and Storm tint it orange, cyan and yellow). Each stage has its own rift: a pinprick inside a translucent shell (Spark), a ribbon of light through veil fins (Drifter), a slit between shoulder plates on a six-limbed hunter with hooked forelimbs (Stalker), a split seam along the jaw and exposed chest on a crowned quadruped (Predator), a vertical core under a cracked breastplate (Titan), fault lines converging at the spine on a low plated beast with uneven legs (Colossus), an open ring with visible gaps and orbiting fragments (Primordial), and a complete crown ring and prongs on a graceful four-legged beast, no longer humanoid (Sovereign).
+- **Mutations now change the rift:** Chromatic = prismatic edge, Volatile = ember fissures and an orange edge, Celestial = pale gold edge with star-like motes. The full-body outline highlights were removed (they were a constant glow, and a client can only draw about 31 of them). At most one particle emitter per creature, at lower rates than before.
+- **Tested:** all 64 stage x mutation x affinity combinations build with no errors and no highlights; no stage's main body is Neon; part counts are 15 (Spark) to 67 (Sovereign). Screenshot-checked all 8 stages, the mutation looks and the affinity edge tints. Fixed after the first screenshots: Spark's pinprick was buried inside its body, Predator's chest seam was hidden behind its head, and Stalker's slit was too small. The repo file is byte-identical to the tested Studio version (matching length and checksums).
+- **Known:** Sovereign is the heaviest creature (about 67 parts); lower the crown ring from 16 segments if many players reach it. Rifts are placed per the brief, so some are mostly visible from the front (Predator, Titan, Primordial, Sovereign) and others from above or behind (Stalker, Colossus, Drifter). Creature looks are not yet checked in the live game camera at each stage; only in screenshots.
