@@ -16,7 +16,7 @@ Concept PRIMAL SHIFT; 8 stages (Spark, Drifter, Stalker, Predator, Titan, Coloss
 | --- | --- |
 | Arena, orbs, XP, 8-stage evolution, mutations, affinity | Built and verified (single player) |
 | Server-validated bite combat, stage-gap rule (3+ stages apart can't fight), kill XP, anti-farming, spawn shield | Built; rule tests pass (27/27); **real two-player fights not yet tested** |
-| Stage-specific creature silhouettes (primitives) | Built and screenshot-checked; lighting is bright late afternoon for readability |
+| Rift-Born creatures (primitives): per-stage rift, mutation looks, biome-tinted edge | Built, 64 combinations tested, screenshot-checked; lighting is bright late afternoon for readability |
 | The Hollow King boss (framework, 2 telegraphed attacks, rewards by damage share), orb surge event | Built; rule tests pass (20/20); live single-player flow verified |
 | UI foundation: `Layout` + `UIController` (Claude), `Theme` + `Views/*` (ChatGPT's Field Instrument styling) | Built, tested, defects fixed (PR #10) |
 | DataStore saving | Written, **never tested** (needs published place with Studio API access) |
@@ -37,7 +37,7 @@ Concept PRIMAL SHIFT; 8 stages (Spark, Drifter, Stalker, Predator, Titan, Coloss
 3. **Saving: verified** by `tests/SaveTests.lua` and by a real saved record loading on join. Still untested: autosave timing, `BindToClose`, a failed load not overwriting a save. With API access on, Studio playtests save to the real key.
 4. **Phones:** the mobile BITE button uses Roblox's default position; text under about 12 design px is 7 to 8 px on a portrait phone (ChatGPT's call; recommended 12 px minimum). Not tested on a device.
 5. Combat hitbox is still human-sized (reach uses creature size, so only collisions are affected); the boss has no collision and only simple animation. The arena boundary is now built (invisible walls with a glowing edge strip).
-6. Not built: the "rift" motif on creatures (ChatGPT's UI/identity doc), Evolution Echo, pets, rebirth, daily rewards, second boss, mutation catalyst.
+6. Not built: Evolution Echo, pets, rebirth, daily rewards, a second boss, a mutation catalyst. (The rift creature pass is done; see TECHNICAL_DESIGN.md.)
 
 ## Suggested next steps
 Playtest and tune (1 to 3) → merge `claude/rojo-and-handoff` → decide with ChatGPT whether the rift creature pass or a second boss is next.
