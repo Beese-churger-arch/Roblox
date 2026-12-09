@@ -11,10 +11,10 @@
 - The saved Studio place remains connected in Edit mode at Place ID `113811058380500`, Universe ID `10779779638`.
 - The ForgeGUI Studio plugin is visible and says “Connected. Waiting for a reviewed plan.”
 - The Studio scripts still contain the image-based Rift mark and boss sigil using `rbxassetid://75914878694376`.
-- PR #25 has been merged (merge commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`), so both Rift sigil image references and this handoff update are now on master.
-- The ForgeGUI Studio plugin remains paired with the right place and shows “Connected. Waiting for a reviewed plan.” The existing in-game art remains Roblox image `75914878694376` in Team Create version 44; no live publish was made.
-- The Reconnect flow succeeded; ForgeGUI now reports “Publishing enabled,” and the ForgeGUI MCP API confirms an active Roblox image-publishing connection for the account.
-- The completed Rift image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`) was visually reviewed and matches the approved broken teal spiral / bone-white core direction. It was submitted once as Roblox Image publication `8a0cec1a-2fcd-49f1-a843-93f674f6aa33`; Roblox is still processing it and has not returned an asset ID yet. Do not repeat the publication request or replace the current in-game asset until this job completes. No new generation was started.
+- PR #25 has been merged (merge commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`), and PR #26 carries the refined image references plus this handoff update.
+- The ForgeGUI Studio plugin is paired with the correct place. The place is now saved as Team Create version 45; the updated sigil was visible in a Play screenshot beside the mutation label. The place itself has not been published to players.
+- The Reconnect flow succeeded; ForgeGUI reports “Publishing enabled,” and the ForgeGUI MCP API confirms an active Roblox image-publishing connection.
+- The completed Rift image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`) was visually reviewed and matches the approved broken teal spiral / bone-white core direction. Roblox approved publication `8a0cec1a-2fcd-49f1-a843-93f674f6aa33` and assigned image ID `105428525446061`. The evolution HUD shows it; the boss bar references it in source but still needs a boss-encounter visual check.
 
 ## Current outcome
 
@@ -22,7 +22,7 @@ The ForgeGUI Roblox Studio plugin is paired with the open PRIMAL SHIFT place. Ea
 
 I used Studio to upload the existing transparent Rift sigil artwork and replace two placeholder text glyphs in the UI with the actual image. I saved the place as Team Create version **44** and did a quick Play check. The Rift mark rendered in the HUD beside the mutation label; Play stopped cleanly.
 
-**This work is saved in the Studio Team Create place, but it has not been published to players.** The UI source changes were merged to GitHub master in PR #25. Studio and repository now contain the Rift sigil image references.
+**The place is saved in Studio, but it has not been published to players.** PR #25 merged the first Rift sigil implementation. PR #26 now proposes switching both views to the refined approved Roblox image `105428525446061`.
 
 ## Studio changes made
 
@@ -51,17 +51,16 @@ The image currently visible in the game is the **original uploaded Rift sigil**,
 
 ## Repository sync — next engineering step
 
-PR #25 merged the UI source sync to master in commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`. Relevant repo files are:
+PR #25 merged the first UI source sync to master in commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`. PR #26 updates the same views to image ID `105428525446061`. Relevant repo files are:
 - `src/ReplicatedStorage/UI/Views/EvolutionPlate.lua`
 - `src/ReplicatedStorage/UI/Views/BossBar.lua`
 
-The Studio edits were compared with current upstream files and merged through `codex/rift-sigil-ui` / PR #25. `EvolutionPlate.lua` and `BossBar.lua` now use `rbxassetid://75914878694376` for their Rift marks.
+The initial Studio edits were merged through `codex/rift-sigil-ui` / PR #25. The approved ForgeGUI artwork was then published as image `105428525446061`; the Studio place is saved as version 45 with both view scripts referencing it. PR #26 keeps repo source aligned with Studio.
 
 Recommended sequence for the next session:
-1. Wait for publication `8a0cec1a-2fcd-49f1-a843-93f674f6aa33` to finish and read its Roblox asset ID from ForgeGUI; do not retry while status is publishing.
-2. Import the approved image into Studio, update both view references to the new ID, save a Team Create version, and visually verify the HUD plus boss bar. The current saved game continues using `75914878694376` until this swap is verified.
-3. In Studio, verify the boss bar sigil during a boss encounter and review the HUD on the intended phone and desktop sizes.
-4. Save the Studio place after any new changes. Publish to players only when the owner explicitly requests it.
+1. Review draft PR #26, which syncs both views to the approved image `105428525446061`.
+2. In Studio, verify the boss bar sigil during a boss encounter and review the HUD on phone and desktop sizes. The evolution HUD was visually confirmed; the boss bar was not visible during this Play check.
+3. The image asset is approved on Roblox, but the place remains unpublished. Publish the experience only when the owner explicitly requests it.
 
 ## Continuity for Claude and the new Codex account
 
