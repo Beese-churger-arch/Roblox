@@ -18,11 +18,16 @@ function View.Create(regions)
 	panelTone.Color = ColorSequence.new(Color3.fromRGB(35, 34, 52), Theme.Colors.BossPanel)
 	panelTone.Rotation = 90
 	panelTone.Parent = panel
-	local sigil = Components.Label(panel, {
-		Name = "BossSigil", Position = UDim2.new(0, 12, 0, 7), Size = UDim2.new(0, 26, 0, 24),
-		Font = Theme.Fonts.Display, TextSize = 19, TextColor3 = Theme.Colors.Warning,
-		Text = "★", TextXAlignment = Enum.TextXAlignment.Center,
-	})
+	local sigil = Instance.new("ImageLabel")
+	sigil.Name = "BossSigil"
+	sigil.Position = UDim2.new(0, 12, 0, 7)
+	sigil.Size = UDim2.new(0, 26, 0, 24)
+	sigil.BackgroundTransparency = 1
+	sigil.BorderSizePixel = 0
+	sigil.Image = "rbxassetid://75914878694376"
+	sigil.ScaleType = Enum.ScaleType.Fit
+	sigil.ImageColor3 = Color3.new(1, 1, 1)
+	sigil.Parent = panel
 	local name = Components.Label(panel, {
 		Name = "BossName", Position = UDim2.new(0, 42, 0, 7), Size = UDim2.new(0.62, -42, 0, 24),
 		Font = Theme.Fonts.Display, TextSize = 17, TextColor3 = Theme.Colors.Text, TextTruncate = Enum.TextTruncate.AtEnd,
