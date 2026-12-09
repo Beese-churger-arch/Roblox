@@ -24,7 +24,7 @@ function View.Create(regions)
 	sigil.Size = UDim2.new(0, 26, 0, 24)
 	sigil.BackgroundTransparency = 1
 	sigil.BorderSizePixel = 0
-	sigil.Image = "rbxassetid://75914878694376"
+	sigil.Image = "rbxassetid://105428525446061"
 	sigil.ScaleType = Enum.ScaleType.Fit
 	sigil.ImageColor3 = Color3.new(1, 1, 1)
 	sigil.Parent = panel

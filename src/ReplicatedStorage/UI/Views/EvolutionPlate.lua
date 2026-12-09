@@ -49,7 +49,7 @@ function View.Create(regions)
 	rift.Size = UDim2.new(0, 38, 0, 32)
 	rift.BackgroundTransparency = 1
 	rift.BorderSizePixel = 0
-	rift.Image = "rbxassetid://75914878694376"
+	rift.Image = "rbxassetid://105428525446061"
 	rift.ScaleType = Enum.ScaleType.Fit
 	rift.ImageColor3 = Color3.new(1, 1, 1)
 	rift.Parent = plate
