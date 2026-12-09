@@ -6,6 +6,15 @@
 **Studio place:** Place ID `113811058380500`, Universe ID `10779779638`  
 **Branch:** `codex/forgegui-art-handoff` (this handout only; master was not changed)
 
+## Update from the next Codex session (2026-12-09)
+
+- The saved Studio place remains connected in Edit mode at Place ID `113811058380500`, Universe ID `10779779638`.
+- The ForgeGUI Studio plugin is visible and says “Connected. Waiting for a reviewed plan.”
+- The Studio scripts still contain the image-based Rift mark and boss sigil using `rbxassetid://75914878694376`.
+- The GitHub repository is now refreshed locally to current upstream master (`2299690`, which includes merged PR #24). The two Studio view changes were copied onto branch `codex/rift-sigil-ui` and committed as `c235b96` (`ui: use Rift sigil in evolution and boss bars`). This branch has not yet been pushed because the new Codex account does not currently have the GitHub plugin installed/connected. A GitHub plugin suggestion was surfaced to the user; after connecting it, push this branch and open a draft PR to master.
+- The active ForgeGUI MCP account can read a completed Rift sigil image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`). It was not visually reviewed or imported. Its publication connection list is empty, so do not assume this MCP account can publish directly to Roblox. The tested in-game asset remains Roblox image `75914878694376`.
+- No additional ForgeGUI generation was started in this session, no new Studio edit was made, and the place was not published.
+
 ## Current outcome
 
 The ForgeGUI Roblox Studio plugin is paired with the open PRIMAL SHIFT place. Earlier screenshots showed ForgeGUI's connection as “Connected,” and the publishing page showed Place1 / Place ID `113811058380500`, which matches the Studio place. The user has now signed in to ForgeGUI and confirmed “done.”
@@ -45,12 +54,12 @@ Master's current commit when checked was `8baa496be3f31370c3732c5a4bf71a6bcdd1f3
 - `src/ReplicatedStorage/UI/Views/EvolutionPlate.lua`
 - `src/ReplicatedStorage/UI/Views/BossBar.lua`
 
-There is an existing branch `codex/ui-text-scale-policy`; do not reuse or overwrite it. The Studio UI edits above need to be brought into a fresh Codex branch after comparing each file on master with the live Studio source. The comparison was not completed in this session, so the UI edits have **not** been committed to the code branch and no code PR has been opened.
+There is an existing branch `codex/ui-text-scale-policy`; do not reuse or overwrite it. The Studio edits were compared to the current upstream files and copied into `codex/rift-sigil-ui`. Commit `c235b96` changes only `EvolutionPlate.lua` and `BossBar.lua`, replacing their placeholder glyphs with image labels. The code branch is local and still needs to be pushed after the GitHub connector is installed and connected in this Codex account. Then open a draft PR to master.
 
 Recommended sequence for the next Codex session:
 1. Confirm the connected Studio place is still Place ID `113811058380500`, then read the two live ModuleScripts and fetch their current master versions.
 2. Compare carefully. Keep any upstream changes from Claude/master; make only the image-label substitution in the views. Do not overwrite either entire file from an old snapshot.
-3. Create a fresh branch such as `codex/rift-sigil-ui`; commit the two source changes and open a **draft PR** to master. Make clear the source is already saved as Team Create version 44.
+3. Once GitHub is connected in this Codex account, push `codex/rift-sigil-ui` and open a **draft PR** to master. Make clear the source is already saved as Team Create version 44.
 4. Review the finished ForgeGUI render in its asset details/conversation. If it is a better fit, import it as a Roblox image and update the same asset references; otherwise keep the tested sigil `75914878694376`.
 5. Re-test the UI in Studio after repository synchronization. The current check only verified that the sigil appeared in the HUD; verify the boss bar too and inspect the image on relevant screen sizes.
 6. Only publish the place after the owner has reviewed the changes and explicitly wants the live Roblox experience updated. The place is currently saved, not published.
