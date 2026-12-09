@@ -14,6 +14,10 @@ function View.Create(regions)
 	edge.Transparency = 0.22
 	edge.Thickness = 1.2
 	edge.Parent = panel
+	local panelTone = Instance.new("UIGradient")
+	panelTone.Color = ColorSequence.new(Color3.fromRGB(35, 34, 52), Theme.Colors.BossPanel)
+	panelTone.Rotation = 90
+	panelTone.Parent = panel
 	local sigil = Components.Label(panel, {
 		Name = "BossSigil", Position = UDim2.new(0, 12, 0, 7), Size = UDim2.new(0, 26, 0, 24),
 		Font = Theme.Fonts.Display, TextSize = 19, TextColor3 = Theme.Colors.Warning,

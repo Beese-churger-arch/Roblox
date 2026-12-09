@@ -9,6 +9,15 @@ function View.Create(regions)
 		Name = "EventBanner", Size = UDim2.new(1, 0, 0, 43), LayoutOrder = 2,
 		BackgroundColor3 = Theme.Colors.PanelRaised, BackgroundTransparency = 0.04, Visible = false,
 	})
+	local bannerEdge = Instance.new("UIStroke")
+	bannerEdge.Color = Theme.Colors.PanelEdge
+	bannerEdge.Transparency = 0.48
+	bannerEdge.Thickness = Theme.Stroke.Thin
+	bannerEdge.Parent = root
+	local bannerTone = Instance.new("UIGradient")
+	bannerTone.Color = ColorSequence.new(Color3.fromRGB(30, 49, 57), Theme.Colors.PanelRaised)
+	bannerTone.Rotation = 90
+	bannerTone.Parent = root
 	local accent = Instance.new("Frame")
 	accent.Name = "EventAccent"
 	accent.BorderSizePixel = 0
