@@ -9,6 +9,10 @@ function View.Create(regions)
 		Name = "CombatMessage", Size = UDim2.new(1, 0, 0, 31), LayoutOrder = 1,
 		BackgroundColor3 = Theme.Colors.PanelRaised, BackgroundTransparency = 0.05, Visible = false,
 	})
+	local messageTone = Instance.new("UIGradient")
+	messageTone.Color = ColorSequence.new(Color3.fromRGB(30, 49, 57), Theme.Colors.PanelRaised)
+	messageTone.Rotation = 90
+	messageTone.Parent = msg
 	local outline = Instance.new("UIStroke")
 	outline.Color = Theme.Colors.PanelEdge
 	outline.Transparency = 0.25
