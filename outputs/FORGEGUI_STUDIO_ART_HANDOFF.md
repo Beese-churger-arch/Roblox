@@ -11,9 +11,10 @@
 - The saved Studio place remains connected in Edit mode at Place ID `113811058380500`, Universe ID `10779779638`.
 - The ForgeGUI Studio plugin is visible and says “Connected. Waiting for a reviewed plan.”
 - The Studio scripts still contain the image-based Rift mark and boss sigil using `rbxassetid://75914878694376`.
-- The GitHub repository was refreshed to current upstream master (`2299690`, which includes merged PR #24). The two Studio view changes were copied onto `codex/rift-sigil-ui`; local commit `c235b96` contains the UI substitutions, and local commit `a01b305` updates this handoff. The connected GitHub integration then synced the three files onto the remote branch. Draft PR #25 is open at https://github.com/Beese-churger-arch/Roblox/pull/25. Its reviewed diff is limited to the two glyph-to-image substitutions and this handoff update.
-- The active ForgeGUI MCP account can read a completed Rift sigil image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`). It was not visually reviewed or imported. Its publication connection list is empty, so do not assume this MCP account can publish directly to Roblox. The tested in-game asset remains Roblox image `75914878694376`.
-- No additional ForgeGUI generation was started in this session, no new Studio edit was made, and the place was not published.
+- PR #25 has been merged (merge commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`), so both Rift sigil image references and this handoff update are now on master.
+- The ForgeGUI Studio plugin remains paired with the right place and shows “Connected. Waiting for a reviewed plan.” The existing in-game art remains Roblox image `75914878694376` in Team Create version 44; no live publish was made.
+- The separate ForgeGUI publishing page currently requests Roblox reconnection. After the user approved clicking Reconnect, the page reported there was no Roblox account linked and began opening Roblox authorization. The user must complete any Roblox sign-in or approval prompt themselves. The ForgeGUI MCP publishing-connection list is also empty until that link is restored.
+- The account has a completed ForgeGUI Rift image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`), but it has not been visually reviewed or imported. No new generation was started.
 
 ## Current outcome
 
@@ -21,7 +22,7 @@ The ForgeGUI Roblox Studio plugin is paired with the open PRIMAL SHIFT place. Ea
 
 I used Studio to upload the existing transparent Rift sigil artwork and replace two placeholder text glyphs in the UI with the actual image. I saved the place as Team Create version **44** and did a quick Play check. The Rift mark rendered in the HUD beside the mutation label; Play stopped cleanly.
 
-**This work is saved in the Studio Team Create place, but it has not been published to players.** The UI source changes have not yet been copied into GitHub. Do not assume the repository matches Studio.
+**This work is saved in the Studio Team Create place, but it has not been published to players.** The UI source changes were merged to GitHub master in PR #25. Studio and repository now contain the Rift sigil image references.
 
 ## Studio changes made
 
@@ -50,19 +51,17 @@ The image currently visible in the game is the **original uploaded Rift sigil**,
 
 ## Repository sync — next engineering step
 
-Master's current commit when checked was `8baa496be3f31370c3732c5a4bf71a6bcdd1f313`. Relevant repo files are:
+PR #25 merged the UI source sync to master in commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`. Relevant repo files are:
 - `src/ReplicatedStorage/UI/Views/EvolutionPlate.lua`
 - `src/ReplicatedStorage/UI/Views/BossBar.lua`
 
-There is an existing branch `codex/ui-text-scale-policy`; do not reuse or overwrite it. The Studio edits were compared to the current upstream files and copied into `codex/rift-sigil-ui`. Commit `c235b96` changes only `EvolutionPlate.lua` and `BossBar.lua`, replacing their placeholder glyphs with image labels. The code branch is local and still needs to be pushed after the GitHub connector is installed and connected in this Codex account. Then open a draft PR to master.
+The Studio edits were compared with current upstream files and merged through `codex/rift-sigil-ui` / PR #25. `EvolutionPlate.lua` and `BossBar.lua` now use `rbxassetid://75914878694376` for their Rift marks.
 
-Recommended sequence for the next Codex session:
-1. Confirm the connected Studio place is still Place ID `113811058380500`, then read the two live ModuleScripts and fetch their current master versions.
-2. Compare carefully. Keep any upstream changes from Claude/master; make only the image-label substitution in the views. Do not overwrite either entire file from an old snapshot.
-3. Review draft PR #25 (`codex/rift-sigil-ui`). The Studio source is saved as Team Create version 44; the PR itself does not publish the Roblox place.
-4. Review the finished ForgeGUI render in its asset details/conversation. If it is a better fit, import it as a Roblox image and update the same asset references; otherwise keep the tested sigil `75914878694376`.
-5. Re-test the UI in Studio after repository synchronization. The current check only verified that the sigil appeared in the HUD; verify the boss bar too and inspect the image on relevant screen sizes.
-6. Only publish the place after the owner has reviewed the changes and explicitly wants the live Roblox experience updated. The place is currently saved, not published.
+Recommended sequence for the next session:
+1. Have the user complete the Roblox authorization page opened by ForgeGUI's Reconnect flow, then verify the ForgeGUI website and MCP both show an active publishing connection.
+2. Visually review the completed ForgeGUI Rift render. If it improves on the current imported image, publish/import it and update the same two image references on a new Codex branch; otherwise keep `75914878694376`.
+3. In Studio, verify the boss bar sigil during a boss encounter and review the HUD on the intended phone and desktop sizes.
+4. Save the Studio place after any new changes. Publish to players only when the owner explicitly requests it.
 
 ## Continuity for Claude and the new Codex account
 
