@@ -13,8 +13,8 @@
 - The Studio scripts still contain the image-based Rift mark and boss sigil using `rbxassetid://75914878694376`.
 - PR #25 has been merged (merge commit `78b8cab5d6a4d8926220c1ac0d456b362003f2c5`), so both Rift sigil image references and this handoff update are now on master.
 - The ForgeGUI Studio plugin remains paired with the right place and shows “Connected. Waiting for a reviewed plan.” The existing in-game art remains Roblox image `75914878694376` in Team Create version 44; no live publish was made.
-- The separate ForgeGUI publishing page currently requests Roblox reconnection. After the user approved clicking Reconnect, the page reported there was no Roblox account linked and began opening Roblox authorization. The user must complete any Roblox sign-in or approval prompt themselves. The ForgeGUI MCP publishing-connection list is also empty until that link is restored.
-- The account has a completed ForgeGUI Rift image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`), but it has not been visually reviewed or imported. No new generation was started.
+- The Reconnect flow succeeded; ForgeGUI now reports “Publishing enabled,” and the ForgeGUI MCP API confirms an active Roblox image-publishing connection for the account.
+- The completed Rift image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`) was visually reviewed and matches the approved broken teal spiral / bone-white core direction. It was submitted once as Roblox Image publication `8a0cec1a-2fcd-49f1-a843-93f674f6aa33`; Roblox is still processing it and has not returned an asset ID yet. Do not repeat the publication request or replace the current in-game asset until this job completes. No new generation was started.
 
 ## Current outcome
 
@@ -58,8 +58,8 @@ PR #25 merged the UI source sync to master in commit `78b8cab5d6a4d8926220c1ac0d
 The Studio edits were compared with current upstream files and merged through `codex/rift-sigil-ui` / PR #25. `EvolutionPlate.lua` and `BossBar.lua` now use `rbxassetid://75914878694376` for their Rift marks.
 
 Recommended sequence for the next session:
-1. Have the user complete the Roblox authorization page opened by ForgeGUI's Reconnect flow, then verify the ForgeGUI website and MCP both show an active publishing connection.
-2. Visually review the completed ForgeGUI Rift render. If it improves on the current imported image, publish/import it and update the same two image references on a new Codex branch; otherwise keep `75914878694376`.
+1. Wait for publication `8a0cec1a-2fcd-49f1-a843-93f674f6aa33` to finish and read its Roblox asset ID from ForgeGUI; do not retry while status is publishing.
+2. Import the approved image into Studio, update both view references to the new ID, save a Team Create version, and visually verify the HUD plus boss bar. The current saved game continues using `75914878694376` until this swap is verified.
 3. In Studio, verify the boss bar sigil during a boss encounter and review the HUD on the intended phone and desktop sizes.
 4. Save the Studio place after any new changes. Publish to players only when the owner explicitly requests it.
 
