@@ -15,6 +15,7 @@
 - The ForgeGUI Studio plugin is paired with the correct place. The place is now saved as Team Create version 45; the updated sigil was visible in a Play screenshot beside the mutation label. The place itself has not been published to players.
 - The Reconnect flow succeeded; ForgeGUI reports “Publishing enabled,” and the ForgeGUI MCP API confirms an active Roblox image-publishing connection.
 - The completed Rift image job (`635863c2-fd5b-4381-b6a2-5c551c4d0b7c`, artifact `mcp-artifact:635863c2-fd5b-4381-b6a2-5c551c4d0b7c:0`) was visually reviewed and matches the approved broken teal spiral / bone-white core direction. Roblox approved publication `8a0cec1a-2fcd-49f1-a843-93f674f6aa33` and assigned image ID `105428525446061`. The evolution HUD shows it; the boss bar references it in source but still needs a boss-encounter visual check.
+- I also attempted one additive Riftwell centerpiece model. ForgeGUI's `generation_model_3d` tool refused it with “Generation locked. Upgrade your plan to use this tool.” No model was produced; stop paid 3D generation attempts until the account plan changes. The timed UI preview screenshots did not catch the boss bar on screen, so its image rendering remains unverified.
 
 ## Current outcome
 
