@@ -9,6 +9,11 @@ function View.Create(regions)
 		Name = "HealthBar", Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2,
 		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 12,
 	})
+	local edge = Instance.new("UIStroke")
+	edge.Color = Theme.Colors.PanelEdge
+	edge.Transparency = 0.55
+	edge.Thickness = Theme.Stroke.Thin
+	edge.Parent = bar.Root
 	bar.Text.Name = "Text"
 	bar.Text.Font = Theme.Fonts.Heading
 	bar.Text.TextColor3 = Theme.Colors.Text
