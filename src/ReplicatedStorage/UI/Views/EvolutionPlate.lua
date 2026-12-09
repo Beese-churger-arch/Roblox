@@ -17,16 +17,20 @@ end
 
 function View.Create(regions)
 	local plate = Components.Panel(regions.Bottom, {
-		Name = "EvolutionPlate", Size = UDim2.new(1, 0, 0, 112), LayoutOrder = 3,
+		Name = "EvolutionPlate", Size = UDim2.new(1, 0, 0, 104), LayoutOrder = 3,
 		BackgroundColor3 = Theme.Colors.Panel, BackgroundTransparency = 0.04,
 	})
-	stroke(plate, Theme.Colors.PanelEdge, 0.3, 1)
+	stroke(plate, Theme.Colors.PanelEdge, 0.28, 1)
+	local plateTone = Instance.new("UIGradient")
+	plateTone.Color = ColorSequence.new(Color3.fromRGB(25, 41, 49), Theme.Colors.Panel)
+	plateTone.Rotation = 90
+	plateTone.Parent = plate
 	local accent = Instance.new("Frame")
 	accent.Name = "RiftEdge"
 	accent.BorderSizePixel = 0
-	accent.BackgroundColor3 = Theme.Colors.Rift
-	accent.Position = UDim2.new(0, 0, 0, 14)
-	accent.Size = UDim2.new(0, 3, 0, 42)
+	accent.BackgroundColor3 = Theme.Colors.RiftDeep
+	accent.Position = UDim2.new(0, 0, 0, 13)
+	accent.Size = UDim2.new(0, 3, 0, 38)
 	accent.Parent = plate
 	Components.Corner(accent, UDim.new(0.5, 0))
 
@@ -39,8 +43,8 @@ function View.Create(regions)
 		Font = Theme.Fonts.Display, TextSize = 25, TextColor3 = Theme.Colors.Text, Text = "SPARK",
 	})
 	local rift = Components.Label(plate, {
-		Name = "RiftMark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8),
-		Size = UDim2.new(0, 46, 0, 34), Font = Theme.Fonts.Display, TextSize = 28,
+		Name = "RiftMark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8),
+		Size = UDim2.new(0, 38, 0, 32), Font = Theme.Fonts.Display, TextSize = 25,
 		TextColor3 = Theme.Colors.Rift, TextXAlignment = Enum.TextXAlignment.Center, Text = "◈",
 	})
 	local mutation = Components.Label(plate, {
@@ -49,7 +53,7 @@ function View.Create(regions)
 		TextColor3 = Theme.Colors.MutationOff, Text = "UNMUTATED",
 	})
 	local bar = Components.Bar(plate, {
-		Name = "XPBar", Position = UDim2.new(0, 15, 0, 58), Size = UDim2.new(1, -30, 0, 22),
+		Name = "XPBar", Position = UDim2.new(0, 15, 0, 55), Size = UDim2.new(1, -30, 0, 20),
 		BackColor = Theme.Colors.XPBack, FillColor = Theme.Colors.RiftDeep, TextSize = 12,
 	})
 	bar.Fill.Name = "RiftFill"
@@ -64,7 +68,7 @@ function View.Create(regions)
 		divider.Name = "SegmentDivider" .. i
 		divider.BorderSizePixel = 0
 		divider.BackgroundColor3 = Theme.Colors.Panel
-		divider.BackgroundTransparency = 0.15
+		divider.BackgroundTransparency = 0.3
 		divider.Size = UDim2.new(0, 2, 1, 0)
 		divider.Position = UDim2.new(i / 8, -1, 0, 0)
 		divider.ZIndex = segments.ZIndex
@@ -75,8 +79,8 @@ function View.Create(regions)
 	local chips = Instance.new("Frame")
 	chips.Name = "StatusChips"
 	chips.BackgroundTransparency = 1
-	chips.Position = UDim2.new(0, 14, 0, 84)
-	chips.Size = UDim2.new(1, -28, 0, 19)
+	chips.Position = UDim2.new(0, 14, 0, 79)
+	chips.Size = UDim2.new(1, -28, 0, 18)
 	chips.Parent = plate
 	local chipLayout = Instance.new("UIListLayout")
 	chipLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -98,7 +102,7 @@ function View.Create(regions)
 		Name = "EvolveToastPanel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.36, 0),
 		Size = UDim2.new(0.9, 0, 0, 78), BackgroundColor3 = Theme.Colors.PanelRaised, BackgroundTransparency = 0.05,
 	})
-	stroke(toast, Theme.Colors.Rift, 0.25, 1.5)
+	stroke(toast, Theme.Colors.RiftDeep, 0.2, 1.5)
 	local toastLimit = Instance.new("UISizeConstraint") -- 0.9 of a desktop screen is far too wide
 	toastLimit.MaxSize = Vector2.new(560, 200)
 	toastLimit.Parent = toast
