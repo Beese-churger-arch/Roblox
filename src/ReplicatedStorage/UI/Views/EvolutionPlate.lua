@@ -42,11 +42,17 @@ function View.Create(regions)
 		Name = "Stage", Position = UDim2.new(0, 15, 0, 20), Size = UDim2.new(0.43, 0, 0, 32),
 		Font = Theme.Fonts.Display, TextSize = 25, TextColor3 = Theme.Colors.Text, Text = "SPARK",
 	})
-	local rift = Components.Label(plate, {
-		Name = "RiftMark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8),
-		Size = UDim2.new(0, 38, 0, 32), Font = Theme.Fonts.Display, TextSize = 25,
-		TextColor3 = Theme.Colors.Rift, TextXAlignment = Enum.TextXAlignment.Center, Text = "◈",
-	})
+	local rift = Instance.new("ImageLabel")
+	rift.Name = "RiftMark"
+	rift.AnchorPoint = Vector2.new(1, 0)
+	rift.Position = UDim2.new(1, -12, 0, 8)
+	rift.Size = UDim2.new(0, 38, 0, 32)
+	rift.BackgroundTransparency = 1
+	rift.BorderSizePixel = 0
+	rift.Image = "rbxassetid://75914878694376"
+	rift.ScaleType = Enum.ScaleType.Fit
+	rift.ImageColor3 = Color3.new(1, 1, 1)
+	rift.Parent = plate
 	local mutation = Components.Label(plate, {
 		Name = "Mutation", Position = UDim2.new(0.44, 0, 0, 15), Size = UDim2.new(0.48, -12, 0, 22),
 		Font = Theme.Fonts.Heading, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
