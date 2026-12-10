@@ -16,7 +16,8 @@ local CS = require(game.ServerScriptService.Modules.CombatService)
 local Config = require(game.ReplicatedStorage.Config)
 local A = Config.Abilities
 local out, fails = {}, 0
-local function check(name, cond) if not cond then fails += 1 end table.insert(out, (cond and "PASS " or "FAIL ") .. name) end
+-- check(name, cond, info?): info (measurements) is printed with every FAIL so a failure explains itself.
+local function check(name, cond, info) if not cond then fails += 1 end table.insert(out, (cond and "PASS " or "FAIL ") .. name .. ((not cond and info) and ("  [" .. info .. "]") or "")) end
 local function near(a, b, eps) return math.abs(a - b) <= (eps or 0.001) end
 
 -- ===== Part 1: pure rules =====
@@ -97,29 +98,101 @@ local char = player.Character
 local hum = char:WaitForChild("Humanoid")
 local hrp = char:WaitForChild("HumanoidRootPart")
 local origStage = player:GetAttribute("Stage")
-local function useStage(stage) player:SetAttribute("Stage", stage); task.wait(0.3) end
-local function place(pos, lookAt) char:PivotTo(CFrame.lookAt(pos, lookAt)); hrp.AssemblyLinearVelocity = Vector3.zero; task.wait(0.3) end
+-- Waits for a condition instead of a fixed delay (up to `timeout` seconds). Returns true if it became true.
+local function waitFor(cond, timeout)
+	local t0 = os.clock()
+	while os.clock() - t0 < (timeout or 1.5) do
+		if cond() then return true end
+		task.wait(0.05)
+	end
+	return cond()
+end
+-- If the character died or respawned since the last step, switch to the new one and say so (a stale Humanoid would make speed
+-- and position checks read the dead body). The deliberate death at the end is not reported.
+local step, replaced = "start", {}
+local function refresh()
+	if player.Character ~= char or hum.Parent == nil or hum.Health <= 0 then
+		waitFor(function()
+			local c = player.Character
+			local h = c and c:FindFirstChildOfClass("Humanoid")
+			return h ~= nil and h.Health > 0 and c:FindFirstChild("HumanoidRootPart") ~= nil
+		end, 10)
+		char = player.Character
+		hum = char:FindFirstChildOfClass("Humanoid")
+		hrp = char:FindFirstChild("HumanoidRootPart")
+		table.insert(replaced, step)
+	end
+end
+-- Switches the player's stage and waits until the server has published that stage's ability, ready at once.
+local function useStage(stage)
+	refresh()
+	step = "stage " .. stage
+	player:SetAttribute("Stage", stage)
+	local def = A.ByStage[stage]
+	waitFor(function() return player:GetAttribute("AbilityName") == def.Name and player:GetAttribute("AbilityReadyAt") <= workspace:GetServerTimeNow() + 0.3 end, 1.5)
+	task.wait(0.1)
+end
+local function place(pos, lookAt)
+	refresh()
+	char:PivotTo(CFrame.lookAt(pos, lookAt)); hrp.AssemblyLinearVelocity = Vector3.zero
+	waitFor(function() return (hrp.Position - pos).Magnitude < 3 end, 1)
+	task.wait(0.15)
+end
 -- Presses the ability through the real remote. Returns true if the server accepted it (the published ready time moved forward).
+-- It waits up to 1.5s for that, so a slow remote is not mistaken for a rejection; a rejected press costs the full 1.5s.
 local function fire()
 	local before = player:GetAttribute("AbilityReadyAt")
 	player:SetAttribute("TestFire", (player:GetAttribute("TestFire") or 0) + 1)
-	task.wait(0.4)
-	return player:GetAttribute("AbilityReadyAt") > before + 0.5
+	local accepted = waitFor(function() return player:GetAttribute("AbilityReadyAt") > before + 0.5 end, 1.5)
+	if accepted then task.wait(0.15) end
+	return accepted
 end
 local function fmt(x) return string.format("%.2f", x) end
 local C0 = Vector3.new(0, 3.2, 0)
 
+-- The world boss (Hollow King) encounter starts FirstSpawnDelay seconds after the server starts (a WarningTime warning, then the boss), then every SpawnInterval. Its body blocks
+-- dashes and blinks and its attacks can kill the test character, which made earlier live runs fail at random. Refuse to start
+-- the live part while an encounter is running or about to start, and fail loudly if one appears mid-run.
+local B = Config.Boss
+local function bossConflict()
+	if workspace:FindFirstChild("HollowKing") then return "the Hollow King is active right now" end
+	local t = workspace.DistributedGameTime
+	local sinceFirst = t - B.FirstSpawnDelay
+	if sinceFirst < 0 then
+		if -sinceFirst < 90 then return string.format("a boss encounter starts in about %d s", -sinceFirst) end
+	else
+		local into = sinceFirst % B.SpawnInterval
+		if into < B.WarningTime + B.Duration + 30 then return "a boss encounter should be running now" end
+		local untilNext = B.SpawnInterval - into
+		if untilNext < 90 then return string.format("a boss encounter starts in about %d s", untilNext) end
+	end
+	return nil
+end
+local conflict = bossConflict()
+if conflict then
+	table.insert(out, "ABORT live part: " .. conflict .. ". Wait for it to pass (about 2 minutes) and rerun; the pure checks above still count.")
+	return table.concat(out, "\n") .. "\n" .. (fails + 1) .. " failure(s)"
+end
+
 useStage(1)
+place(Vector3.new(0, 3.2, 0), Vector3.new(0, 3.2, -10))
+if not fire() then
+	table.insert(out, "ABORT live part: the real remote did not fire. Run the client hook (see the header) on the CLIENT data model first, in the same Play session.")
+	player:SetAttribute("Stage", origStage)
+	return table.concat(out, "\n") .. "\n" .. (fails + 1) .. " failure(s)"
+end
+useStage(2); useStage(1) -- the preflight press used the cooldown; a stage change resets it
 check("stage 1 publishes Flicker Dash", player:GetAttribute("AbilityName") == "Flicker Dash" and player:GetAttribute("AbilityCooldown") == 6)
 place(C0, C0 + Vector3.new(0, 0, -10))
 local p0 = hrp.Position
+local tFire = workspace:GetServerTimeNow()
 check("dash fires via the remote", fire())
 local ready1 = player:GetAttribute("AbilityReadyAt")
 local second = fire()
 check("pressing again at once is rejected", not second and player:GetAttribute("AbilityReadyAt") == ready1, "second=" .. tostring(second))
 task.wait(0.3)
 check("dash moved about 14 studs forward", near((hrp.Position - p0).Magnitude, 14, 1.5), "moved " .. fmt((hrp.Position - p0).Magnitude))
-check("cooldown has about 6s minus elapsed time left", near(ready1 - workspace:GetServerTimeNow(), 6 - 1.2, 1.2), "left " .. fmt(ready1 - workspace:GetServerTimeNow()))
+check("cooldown is published as 6s from the press", near(ready1 - tFire, 6, 0.8), "ready1 - press = " .. fmt(ready1 - tFire))
 useStage(2)
 check("a new stage resets the cooldown and name", player:GetAttribute("AbilityName") == "Veil Glide" and player:GetAttribute("AbilityReadyAt") <= workspace:GetServerTimeNow() + 0.3)
 
@@ -145,6 +218,7 @@ place(C0, C0 + Vector3.new(0, 0, -10))
 local q0 = hrp.Position
 check("Pounce fires", fire())
 check("next-bite bonus is x1.5 with a future expiry", player:GetAttribute("AbNextBiteMult") == 1.5 and player:GetAttribute("AbNextBiteUntil") > os.clock())
+task.wait(0.4) -- the leap takes 0.35s
 local pm = ((hrp.Position - q0) * Vector3.new(1, 0, 1)).Magnitude
 check("Pounce moved about 18 studs along the ground", near(pm, 18, 2), "moved " .. fmt(pm))
 task.wait(A.ByStage[3].NextBiteWindow + 0.2)
@@ -176,8 +250,13 @@ check("Rift Step stops before the west wall (x > -175)", hrp.Position.X > -175 a
 useStage(6)
 check("Tremor Stomp fires with nothing in range (no error)", fire())
 
+check("no boss encounter started during the live run", workspace:FindFirstChild("HollowKing") == nil and bossConflict() == nil, "an encounter overlapped the run, so failures above may come from the boss, not the abilities")
+if #replaced > 0 then
+	table.insert(out, "INFO the character had died or respawned before these steps (checks after them used the new character): " .. table.concat(replaced, ", "))
+end
 useStage(2)
 fire()
+step = "final death test"
 hum.Health = 0
 task.wait(0.4)
 check("dying clears active effects", player:GetAttribute("AbSpeedMult") == nil)
