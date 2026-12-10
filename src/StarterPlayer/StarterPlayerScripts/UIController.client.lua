@@ -185,13 +185,40 @@ ContextActionService:BindAction("Ability", function(_, state)
 	end
 	return Enum.ContextActionResult.Sink
 end, true, ABILITY_KEY)
-ContextActionService:SetTitle("Ability", "ABILITY")
+ContextActionService:SetTitle("Ability", "USE")
+
+-- Touch: Roblox stacks action buttons by default, which put this one over the bottom HUD. Place it directly above BITE instead
+-- (same size and parent, so it follows BITE on any phone and orientation), clear of the centered HUD and the jump button.
+if UserInputService.TouchEnabled then
+	task.spawn(function()
+		local bite, ability
+		for _ = 1, 50 do
+			bite, ability = ContextActionService:GetButton("Bite"), ContextActionService:GetButton("Ability")
+			if bite and ability then break end
+			task.wait(0.1)
+		end
+		if not (bite and ability) then return end
+		local placing = false
+		local function place()
+			if placing then return end
+			placing = true
+			ability.Size = bite.Size
+			ability.Position = UDim2.new(bite.Position.X.Scale, bite.Position.X.Offset,
+				bite.Position.Y.Scale, bite.Position.Y.Offset - bite.AbsoluteSize.Y - 8)
+			placing = false
+		end
+		place()
+		bite:GetPropertyChangedSignal("Position"):Connect(place)
+		bite:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	end)
+end
 
 task.spawn(function()
 	while true do
 		local s = abilityState()
 		call(abilityChip, "Set", s)
-		ContextActionService:SetTitle("Ability", s.Remaining > 0.05 and tostring(math.ceil(s.Remaining)) or "ABILITY")
+		-- short title: a long one wraps and clips in the round touch button
+		ContextActionService:SetTitle("Ability", s.Remaining > 0.05 and tostring(math.ceil(s.Remaining)) or "USE")
 		task.wait(0.1)
 	end
 end)

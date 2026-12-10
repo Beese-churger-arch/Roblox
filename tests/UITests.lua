@@ -28,7 +28,22 @@ local function insideArea(region, label)
 	check(label .. " inside the safe area", p.X >= gp.X - 1 and p.Y >= gp.Y - 1 and p.X + s.X <= gp.X + gs.X + 1 and p.Y + s.Y <= gp.Y + gs.Y + 1)
 end
 
-for _, n in ipairs({"EvolutionPlate", "HealthBar", "CombatMessage"}) do check("Bottom has " .. n, gui.Bottom:FindFirstChild(n) ~= nil) end
+for _, n in ipairs({"EvolutionPlate", "Vitals", "CombatMessage"}) do check("Bottom has " .. n, gui.Bottom:FindFirstChild(n) ~= nil) end
+local vitals = gui.Bottom:FindFirstChild("Vitals")
+local healthBar = vitals and vitals:FindFirstChild("HealthBar")
+local abilityChip = vitals and vitals:FindFirstChild("AbilityChip")
+check("Vitals has HealthBar and AbilityChip", healthBar ~= nil and abilityChip ~= nil)
+if healthBar and abilityChip then
+	check("HealthBar and AbilityChip sit side by side without overlapping", healthBar.AbsolutePosition.X + healthBar.AbsoluteSize.X <= abilityChip.AbsolutePosition.X + 1)
+	check("HealthBar and AbilityChip are on the same row", math.abs(healthBar.AbsolutePosition.Y - abilityChip.AbsolutePosition.Y) < 2)
+end
+local plate = gui.Bottom:FindFirstChild("EvolutionPlate")
+if plate and vitals then
+	-- the whole HUD (without a message) must stay within its share of the screen: this is the stack that covers the creature
+	local top = math.min(plate.AbsolutePosition.Y, vitals.AbsolutePosition.Y)
+	local bottom = plate.AbsolutePosition.Y + plate.AbsoluteSize.Y
+	check(string.format("bottom HUD (%.0f px) is at most 30%% of the screen height (%.0f px)", bottom - top, gui.AbsoluteSize.Y * 0.3), bottom - top <= gui.AbsoluteSize.Y * 0.3 + 1)
+end
 for _, n in ipairs({"BossBar", "EventBanner"}) do check("Top has " .. n, gui.Top:FindFirstChild(n) ~= nil) end
 noOverlap(gui.Bottom, "Bottom")
 noOverlap(gui.Top, "Top")
@@ -37,7 +52,7 @@ insideArea(gui.Top, "Top")
 
 local hum = player.Character:WaitForChild("Humanoid")
 check("plate stage text matches StageName", gui.Bottom.EvolutionPlate.Stage.Text == string.upper(player:GetAttribute("StageName")))
-check("health text matches humanoid", gui.Bottom.HealthBar.Text.Text == string.format("%d / %d", math.ceil(hum.Health), math.ceil(hum.MaxHealth)))
+check("health text matches humanoid", gui.Bottom.Vitals.HealthBar.Text.Text == string.format("%d / %d", math.ceil(hum.Health), math.ceil(hum.MaxHealth)))
 
 table.insert(out, string.format("--- %d checks, %d failed ---", #out, fails))
 return table.concat(out, "\n")
