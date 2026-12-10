@@ -73,6 +73,24 @@ Config.Boss = {
 	FullDamagePlayers = 4,       -- ...rising linearly to 1.0 at this many players
 }
 
+-- Active abilities: one per stage, tied to the current form (approved by the Game Director 2026-12-09).
+-- The server owns cooldowns and effects (see AbilityService). Kinds: Dash, Leap, Blink, Stomp, Buff.
+-- Buff fields: SpeedMult, BiteMult, BiteCooldownMult (0.75 = bites 25% faster), TakenMult (0.6 = take 40% less damage).
+Config.Abilities = {
+	Key = "E",
+	CooldownSlack = 0.15,  -- seconds a request may arrive before the cooldown ends (network jitter)
+	ByStage = {
+		{Name = "Flicker Dash",  Kind = "Dash",  Distance = 14, Time = 0.2, Cooldown = 6},
+		{Name = "Veil Glide",    Kind = "Buff",  Duration = 3, Cooldown = 12, SpeedMult = 1.4},
+		{Name = "Pounce",        Kind = "Leap",  Distance = 18, Time = 0.35, Arc = 5, Cooldown = 10, NextBiteMult = 1.5, NextBiteWindow = 1.5},
+		{Name = "Frenzy",        Kind = "Buff",  Duration = 4, Cooldown = 16, BiteCooldownMult = 0.75},
+		{Name = "Bulwark",       Kind = "Buff",  Duration = 3, Cooldown = 18, TakenMult = 0.6, SpeedMult = 0.8},
+		{Name = "Tremor Stomp",  Kind = "Stomp", Radius = 14, Cooldown = 20, DamageFrac = 0.4, KnockbackDistance = 6, KnockbackTime = 0.2, SlowMult = 0.7, SlowDuration = 1},
+		{Name = "Rift Step",     Kind = "Blink", Distance = 30, Cooldown = 14},
+		{Name = "Crown Surge",   Kind = "Buff",  Duration = 6, Cooldown = 30, BiteMult = 1.25, SpeedMult = 1.15},
+	},
+}
+
 -- Recurring world events
 Config.Events = {
 	OrbSurge = {FirstDelay = 90, Interval = 300, Duration = 30, Count = 40, XPMult = 2},

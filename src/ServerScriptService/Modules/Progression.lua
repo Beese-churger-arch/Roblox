@@ -66,10 +66,17 @@ function Progression.GetStats(player)
 		Stage = stage,
 		Scale = s.Scale,
 		MaxHealth = s.Health,
-		WalkSpeed = s.Speed * (1 + speedB),
+		WalkSpeed = s.Speed * (1 + speedB) * (player:GetAttribute("AbSpeedMult") or 1) * (player:GetAttribute("AbSlowMult") or 1),
 		Bite = s.Bite * (1 + biteB),
 		Defense = bonus.Defense or 0,
 	}
+end
+
+-- Re-applies WalkSpeed (ability buffs and slows are Player attributes read by GetStats).
+function Progression.RefreshSpeed(player)
+	local stats = Progression.GetStats(player)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if stats and hum then hum.WalkSpeed = stats.WalkSpeed end
 end
 
 local function publish(player)

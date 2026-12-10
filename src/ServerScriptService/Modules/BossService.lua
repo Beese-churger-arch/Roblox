@@ -166,7 +166,7 @@ local function damagePlayers(predicate, pct)
 	local mult = BossService.DamageMultiplier(#Players:GetPlayers())
 	for _, f in ipairs(alivePlayers()) do
 		if predicate(f.Root.Position) then
-			f.Hum:TakeDamage(f.Hum.MaxHealth * pct * mult)
+			f.Hum:TakeDamage(f.Hum.MaxHealth * pct * mult * (f.Player:GetAttribute("AbTakenMult") or 1))
 			Feedback:FireClient(f.Player, "Damaged")
 		end
 	end
