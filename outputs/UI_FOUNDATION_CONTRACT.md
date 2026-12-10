@@ -37,6 +37,7 @@ Stack children are sized in **design pixels** (the stack is scaled as a whole). 
 | `CombatFeedback` | `HitNumber(n)`, `Damaged()`, `Message(kind, text, hold?)` | Message kinds: `Hint`, `Blocked`, `Shielded`, `Kill`, `RepeatKill` |
 | `BossBar` | `Show(name, maxHealth, durationSeconds)`, `SetHealth(current, max)`, `SetTime(secondsLeft)`, `Hide()` | |
 | `EventBanner` | `Show(kind, text, hold?, colorOverride?)` | One shared presenter. Kinds: `Warning`, `Boss`, `Surge`, `Result`, `Escaped`, `Info` |
+| `AbilityChip` | `Set(state)` | `state = {Name, Key, Remaining, Cooldown}`: the stage ability (`Name` is `""` until the first stage is known), its key (`"E"`, or `""` on touch) and seconds of cooldown left. Sits at the top of the `Bottom` stack (LayoutOrder 0, 24 design px; the stack budget is 200 and the worst case is now 197, so do not make it taller). The controller refreshes it 10 times a second. The touch button is a separate Roblox ContextAction button titled with the cooldown seconds; its placement is Roblox's default |
 
 Message and banner **kinds** are semantic: the controller passes a kind, the view picks the color (from `Theme.Colors[kind]`). New kinds need Claude to add them.
 

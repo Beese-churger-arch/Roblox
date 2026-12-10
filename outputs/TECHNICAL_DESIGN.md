@@ -113,3 +113,35 @@ The three client scripts were replaced by a split structure so ChatGPT can resty
 - **Mutations now change the rift:** Chromatic = prismatic edge, Volatile = ember fissures and an orange edge, Celestial = pale gold edge with star-like motes. The full-body outline highlights were removed (they were a constant glow, and a client can only draw about 31 of them). At most one particle emitter per creature, at lower rates than before.
 - **Tested:** all 64 stage x mutation x affinity combinations build with no errors and no highlights; no stage's main body is Neon; part counts are 15 (Spark) to 67 (Sovereign). Screenshot-checked all 8 stages, the mutation looks and the affinity edge tints. Fixed after the first screenshots: Spark's pinprick was buried inside its body, Predator's chest seam was hidden behind its head, and Stalker's slit was too small. The repo file is byte-identical to the tested Studio version (matching length and checksums).
 - **Known:** Sovereign is the heaviest creature (about 67 parts); lower the crown ring from 16 segments if many players reach it. Rifts are placed per the brief, so some are mostly visible from the front (Predator, Titan, Primordial, Sovereign) and others from above or behind (Stalker, Colossus, Drifter). Creature looks are not yet checked in the live game camera at each stage; only in screenshots.
+
+## Active abilities (approved by the Game Director, 2026-12-09)
+One active ability per stage, **tied to the current form** (a new stage replaces it, ready at once; no unlock screen or loadout). Key **E**, or the on-screen button on touch. Values live in `Config.Abilities.ByStage` and are first guesses to tune in playtests.
+
+| Stage | Ability | Effect | Duration | Cooldown |
+| --- | --- | --- | --- | --- |
+| 1 Spark | Flicker Dash | 14-stud dash forward | 0.2s | 6s |
+| 2 Drifter | Veil Glide | +40% move speed | 3s | 12s |
+| 3 Stalker | Pounce | 18-stud leap; next bite within 1.5s after landing deals +50% (consumed on a hit) | 0.35s | 10s |
+| 4 Predator | Frenzy | bite cooldown x0.75 (0.6s to 0.45s) | 4s | 16s |
+| 5 Titan | Bulwark | take 40% less damage, move 20% slower | 3s | 18s |
+| 6 Colossus | Tremor Stomp | 14-stud shockwave: 40% of bite damage, 6-stud knockback, 30% slow for 1s (bosses take damage, no knockback or slow) | instant | 20s |
+| 7 Primordial | Rift Step | blink 30 studs forward | instant | 14s |
+| 8 Sovereign | Crown Surge | +25% bite damage, +15% move speed | 6s | 30s |
+
+Only Pounce and Tremor Stomp deal damage. The cooldown starts when the ability fires.
+
+**How it works.** `AbilityService` (new server module, started from `Main`) owns everything. The client sends a parameterless `Ability` RemoteEvent (created by `AbilityService.Start` if it does not exist). The server checks the player is alive and the cooldown (`CanUse`; a request may arrive up to `Config.Abilities.CooldownSlack` = 0.15s early), then runs the kind: `Dash`, `Leap`, `Blink`, `Stomp` or `Buff`. Active effects are Player attributes read by existing code: `AbSpeedMult` and `AbSlowMult` (`Progression.GetStats`, applied with the new `Progression.RefreshSpeed`), `AbBiteMult`, `AbBiteCooldownMult` and `AbNextBiteMult`/`AbNextBiteUntil` (`CombatService.onBite`), and `AbTakenMult` (bite damage in `CombatService.ResolveBite`, boss damage in `BossService.damagePlayers`). The client reads `AbilityName`, `AbilityCooldown` and `AbilityReadyAt` (server time, read with `workspace:GetServerTimeNow()`).
+- **Fair-fight rules apply.** Tremor Stomp uses the same stage-gap and spawn-shield rules as a bite (new shared `CombatService.CanHurt`), counts for kill credit and anti-farming through the new shared `CombatService.DealDamage`, and ends the user's own spawn shield. Movement and defensive abilities do not.
+- **Movement.** Dash, leap and knockback move the character from the server over 0.2 to 0.35s, taking network ownership for the move and handing it back; blink is an instant pivot. Every move is clamped by a ray from the character (stops one body radius before a wall or another creature; `RespectCanCollide`, so orbs and the boss are ignored). Verified: a dash at the east wall stopped at x=173.8 (wall at 175), a blink at the west wall at x=-167.8.
+- **Cleanup.** Effects clear on death, respawn, stage change and when their timer ends. A stage change also resets the cooldown (the new form's ability is ready at once).
+- **Refactor in `CombatService`.** `onBite` was split into `Candidates`, `DealDamage`, `CanHurt` and `PendingBonus` so bites and abilities share one set of rules. Behavior of bites is unchanged (covered by the existing `CombatTests`).
+
+**Tested (Studio play session, 2026-12-09).** `tests/AbilityTests.lua`: 33 pure checks (cooldown boundaries including the 0.15s slack, distance clamping, arc maths, stage gap and shield rules for stomps, Frenzy and Bulwark through `ResolveBite`, the Pounce window) all pass. Live, pressing the real remote on the one-player server: every ability fires and has its effect (dash 14 studs, Veil Glide x1.4 and back after 3s, Pounce 18 studs and a x1.5 bonus that expires, Frenzy, Bulwark, Crown Surge, Rift Step 30 studs), a second press is rejected, a new stage resets the cooldown, wall clamps work, death clears effects. Tremor Stomp on the debug boss dealt 12 (40% of the stage-4 bite of 30). The HUD chip showed `[E] FRENZY · READY`. Note: `CombatTests`, `BossTests` and the UI tests were not re-run after this change.
+
+**Not tested yet.**
+- Two real players: knockback, slow and the player branch of Tremor Stomp; Bulwark against a real bite; a Pounce bonus on a real hit; the boss reward split when a Stomp contributes damage.
+- A phone: the on-screen button's position and stacking next to BITE and jump, and the cooldown number in its title. The button uses Roblox's default placement.
+- Server-driven movement feel (latency, rubber-banding) with real clients; `lunge` takes network ownership for 0.2 to 0.35s.
+- Bottom HUD: the new `AbilityChip` adds a 24px row (design pixels, stack budget is 200, current worst case is 197). It makes the bottom HUD slightly taller, which matters for the known issue of the HUD covering the creature from the rear camera.
+
+**For ChatGPT (visual pass).** `AbilityChip` is a plain placeholder in the Field Instrument style: a panel with a cooldown fill and one line of text. Restyle it freely under the rules in `UI_FOUNDATION_CONTRACT.md`. It has no ability icons yet.

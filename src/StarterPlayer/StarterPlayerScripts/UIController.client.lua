@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local Config = require(RS:WaitForChild("Config"))
 local UI = RS:WaitForChild("UI")
@@ -14,6 +15,7 @@ local BiteRemote = Remotes:WaitForChild("Bite")
 local Feedback = Remotes:WaitForChild("CombatFeedback")
 local EvolveNotice = Remotes:WaitForChild("EvolveNotice")
 local WorldEvent = Remotes:WaitForChild("WorldEvent")
+local AbilityRemote = Remotes:WaitForChild("Ability")
 local player = Players.LocalPlayer
 
 pcall(function()
@@ -28,6 +30,7 @@ local REQUIRED = {
 	CombatFeedback = {"HitNumber", "Damaged", "Message"},
 	BossBar = {"Show", "SetHealth", "SetTime", "Hide"},
 	EventBanner = {"Show"},
+	AbilityChip = {"Set"},
 }
 
 local noop = setmetatable({}, {__index = function() return function() end end})
@@ -65,6 +68,7 @@ local health = loadView("HealthBar")
 local combat = loadView("CombatFeedback")
 local boss = loadView("BossBar")
 local banner = loadView("EventBanner")
+local abilityChip = loadView("AbilityChip")
 
 -- A view function that errors is logged and skipped, never allowed to break the game.
 local function call(view, fn, ...)
@@ -158,6 +162,39 @@ ContextActionService:BindAction("Bite", function(_, state)
 end, true, Enum.KeyCode.F, Enum.UserInputType.MouseButton1)
 ContextActionService:SetTitle("Bite", "BITE")
 call(combat, "Message", "Hint", "Click or press F to bite", 8)
+
+-- ===== Stage ability: E, or the on-screen button on mobile. The server owns cooldown and effects. =====
+local ABILITY_KEY = Enum.KeyCode[Config.Abilities.Key]
+local keyLabel = UserInputService.KeyboardEnabled and Config.Abilities.Key or ""
+
+local function abilityState()
+	local readyAt = player:GetAttribute("AbilityReadyAt") or 0
+	return {
+		Name = player:GetAttribute("AbilityName") or "",
+		Key = keyLabel,
+		Remaining = math.max(0, readyAt - workspace:GetServerTimeNow()),
+		Cooldown = player:GetAttribute("AbilityCooldown") or 0,
+	}
+end
+
+local lastAbilityPress = 0
+ContextActionService:BindAction("Ability", function(_, state)
+	if state == Enum.UserInputState.Begin and os.clock() - lastAbilityPress > 0.25 then
+		lastAbilityPress = os.clock()
+		AbilityRemote:FireServer()
+	end
+	return Enum.ContextActionResult.Sink
+end, true, ABILITY_KEY)
+ContextActionService:SetTitle("Ability", "ABILITY")
+
+task.spawn(function()
+	while true do
+		local s = abilityState()
+		call(abilityChip, "Set", s)
+		ContextActionService:SetTitle("Ability", s.Remaining > 0.05 and tostring(math.ceil(s.Remaining)) or "ABILITY")
+		task.wait(0.1)
+	end
+end)
 
 -- ===== World events (boss and banners) =====
 local warnToken, bossToken = 0, 0

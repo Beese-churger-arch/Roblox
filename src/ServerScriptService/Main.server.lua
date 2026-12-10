@@ -6,6 +6,7 @@ local OrbService = require(Modules.OrbService)
 local CombatService = require(Modules.CombatService)
 local BossService = require(Modules.BossService)
 local EventService = require(Modules.EventService)
+local AbilityService = require(Modules.AbilityService)
 
 Players.PlayerAdded:Connect(function(player)
 	task.spawn(Progression.SetupPlayer, player)
@@ -53,3 +54,4 @@ end
 CombatService.Start()
 EventService.Start()
 BossService.Start()
+AbilityService.Start()
