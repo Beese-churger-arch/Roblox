@@ -11,11 +11,12 @@ local screens = {
 for _, s in ipairs(screens) do
 	local name, w, h = s[1], s[2], s[3]
 	for _, region in ipairs({{"bottom", Layout.Bottom}, {"top", Layout.Top}}) do
-		local scale = Layout.ComputeScale(w, h, region[2].Width, region[2].Height)
-		check(string.format("%s %s: scale %.2f fits", name, region[1], scale),
-			region[2].Width * scale <= w and region[2].Height * scale <= h * 0.5 + 0.001)
+		local scale = Layout.ComputeScale(w, h, region[2].Width, region[2].Height, region[2].HeightShare)
+		check(string.format("%s %s: scale %.2f fits (width, and at most %d%% of the height)", name, region[1], scale, region[2].HeightShare * 100),
+			region[2].Width * scale <= w and region[2].Height * scale <= h * region[2].HeightShare + 0.001)
 	end
 end
+check("the bottom stack is held to 30% of the screen height", Layout.Bottom.HeightShare == 0.3)
 check("never above max scale", Layout.ComputeScale(5000, 5000, 520, 200) == Layout.MaxScale)
 check("never below min scale", Layout.ComputeScale(100, 100, 520, 200) == Layout.MinScale)
 table.insert(results, string.format("--- %d checks, %d failed ---", #results, fails))

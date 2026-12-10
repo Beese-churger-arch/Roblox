@@ -1,12 +1,13 @@
 -- HealthBar.Create(regions) -> {Set(current, max)}
 -- Keep the text label directly under HealthBar; tests and preview tools read this stable path.
+-- HealthBar sits in regions.Vitals (the row inside Bottom), left of the AbilityChip.
 local Theme = require(script.Parent.Parent.Theme)
 local Components = require(script.Parent.Parent.Components)
 
 local View = {}
 function View.Create(regions)
-	local bar = Components.Bar(regions.Bottom, {
-		Name = "HealthBar", Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 2,
+	local bar = Components.Bar(regions.Vitals, {
+		Name = "HealthBar", Size = UDim2.new(0.5, -3, 1, 0), LayoutOrder = 1,
 		BackColor = Theme.Colors.HealthBack, FillColor = Theme.Colors.Health, TextSize = 12,
 	})
 	local edge = Instance.new("UIStroke")

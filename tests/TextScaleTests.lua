@@ -11,13 +11,13 @@ local FLOOR = 12 -- design px: minimum for any text a player must read
 -- ===== Part 1: effective text size at the reference screens =====
 -- effective size = design size x the stack's scale. Landscape is the supported phone orientation for this pass.
 local screens = {
-	{name = "844x390 landscape", w = 844, h = 390, supported = true, scale = 0.975, effective = 11.7},
-	{name = "667x375 landscape", w = 667, h = 375, supported = true, scale = 0.9375, effective = 11.25},
+	{name = "844x390 landscape", w = 844, h = 390, supported = true, scale = 1.064, effective = 12.76},
+	{name = "667x375 landscape", w = 667, h = 375, supported = true, scale = 1.023, effective = 12.27},
 	{name = "390x844 portrait", w = 390, h = 844, supported = false, scale = 0.72, effective = 8.6},
 }
 for _, s in ipairs(screens) do
-	local bottom = Layout.ComputeScale(s.w, s.h, Layout.Bottom.Width, Layout.Bottom.Height)
-	local top = Layout.ComputeScale(s.w, s.h, Layout.Top.Width, Layout.Top.Height)
+	local bottom = Layout.ComputeScale(s.w, s.h, Layout.Bottom.Width, Layout.Bottom.Height, Layout.Bottom.HeightShare)
+	local top = Layout.ComputeScale(s.w, s.h, Layout.Top.Width, Layout.Top.Height, Layout.Top.HeightShare)
 	local effective = FLOOR * bottom
 	if s.supported then
 		check(string.format("%s: bottom scale %.3f (expected %.3f)", s.name, bottom, s.scale), math.abs(bottom - s.scale) < 0.01)

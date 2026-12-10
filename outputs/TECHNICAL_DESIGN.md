@@ -142,6 +142,6 @@ Only Pounce and Tremor Stomp deal damage. The cooldown starts when the ability f
 - Two real players: knockback, slow and the player branch of Tremor Stomp; Bulwark against a real bite; a Pounce bonus on a real hit; the boss reward split when a Stomp contributes damage.
 - A phone: the on-screen button's position and stacking next to BITE and jump, and the cooldown number in its title. The button uses Roblox's default placement.
 - Server-driven movement feel (latency, rubber-banding) with real clients; `lunge` takes network ownership for 0.2 to 0.35s.
-- Bottom HUD: the new `AbilityChip` adds a 24px row (design pixels, stack budget is 200, current worst case is 197). It makes the bottom HUD slightly taller, which matters for the known issue of the HUD covering the creature from the rear camera.
+- Bottom HUD: the first version of `AbilityChip` added a 24px row and made the HUD cover more of the creature. Fixed in the HUD compaction pass (2026-12-10): the chip now shares a 20px row with the health bar, and the whole bottom HUD is about 28% of the screen height on a phone in landscape (was about 40%).
 
 **For ChatGPT (visual pass).** `AbilityChip` is a plain placeholder in the Field Instrument style: a panel with a cooldown fill and one line of text. Restyle it freely under the rules in `UI_FOUNDATION_CONTRACT.md`. It has no ability icons yet.

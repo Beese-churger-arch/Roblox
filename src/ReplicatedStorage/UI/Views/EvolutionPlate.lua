@@ -17,7 +17,7 @@ end
 
 function View.Create(regions)
 	local plate = Components.Panel(regions.Bottom, {
-		Name = "EvolutionPlate", Size = UDim2.new(1, 0, 0, 104), LayoutOrder = 3,
+		Name = "EvolutionPlate", Size = UDim2.new(1, 0, 0, 76), LayoutOrder = 3,
 		BackgroundColor3 = Theme.Colors.Panel, BackgroundTransparency = 0.04,
 	})
 	stroke(plate, Theme.Colors.PanelEdge, 0.28, 1)
@@ -29,37 +29,33 @@ function View.Create(regions)
 	accent.Name = "RiftEdge"
 	accent.BorderSizePixel = 0
 	accent.BackgroundColor3 = Theme.Colors.RiftDeep
-	accent.Position = UDim2.new(0, 0, 0, 13)
-	accent.Size = UDim2.new(0, 3, 0, 38)
+	accent.Position = UDim2.new(0, 0, 0, 9)
+	accent.Size = UDim2.new(0, 3, 0, 24)
 	accent.Parent = plate
 	Components.Corner(accent, UDim.new(0.5, 0))
 
 	local eyebrow = Components.Label(plate, {
-		Name = "StageIndex", Position = UDim2.new(0, 16, 0, 7), Size = UDim2.new(0, 92, 0, 14),
+		Name = "StageIndex", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -52, 0, 10), Size = UDim2.new(0, 92, 0, 14),
 		Font = Theme.Fonts.Body, TextSize = 12, TextColor3 = Theme.Colors.TextMuted, Text = "FORM 01",
+		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local stage = Components.Label(plate, {
-		Name = "Stage", Position = UDim2.new(0, 15, 0, 20), Size = UDim2.new(0.43, 0, 0, 32),
-		Font = Theme.Fonts.Display, TextSize = 25, TextColor3 = Theme.Colors.Text, Text = "SPARK",
+		Name = "Stage", Position = UDim2.new(0, 15, 0, 4), Size = UDim2.new(0.55, 0, 0, 28),
+		Font = Theme.Fonts.Display, TextSize = 22, TextColor3 = Theme.Colors.Text, Text = "SPARK",
 	})
 	local rift = Instance.new("ImageLabel")
 	rift.Name = "RiftMark"
 	rift.AnchorPoint = Vector2.new(1, 0)
-	rift.Position = UDim2.new(1, -12, 0, 8)
-	rift.Size = UDim2.new(0, 38, 0, 32)
+	rift.Position = UDim2.new(1, -12, 0, 5)
+	rift.Size = UDim2.new(0, 34, 0, 28)
 	rift.BackgroundTransparency = 1
 	rift.BorderSizePixel = 0
 	rift.Image = "rbxassetid://105428525446061"
 	rift.ScaleType = Enum.ScaleType.Fit
 	rift.ImageColor3 = Color3.new(1, 1, 1)
 	rift.Parent = plate
-	local mutation = Components.Label(plate, {
-		Name = "Mutation", Position = UDim2.new(0.44, 0, 0, 15), Size = UDim2.new(0.48, -12, 0, 22),
-		Font = Theme.Fonts.Heading, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = Theme.Colors.MutationOff, Text = "UNMUTATED",
-	})
 	local bar = Components.Bar(plate, {
-		Name = "XPBar", Position = UDim2.new(0, 15, 0, 55), Size = UDim2.new(1, -30, 0, 20),
+		Name = "XPBar", Position = UDim2.new(0, 15, 0, 35), Size = UDim2.new(1, -30, 0, 18),
 		BackColor = Theme.Colors.XPBack, FillColor = Theme.Colors.RiftDeep, TextSize = 12,
 	})
 	bar.Fill.Name = "RiftFill"
@@ -85,8 +81,8 @@ function View.Create(regions)
 	local chips = Instance.new("Frame")
 	chips.Name = "StatusChips"
 	chips.BackgroundTransparency = 1
-	chips.Position = UDim2.new(0, 14, 0, 79)
-	chips.Size = UDim2.new(1, -28, 0, 18)
+	chips.Position = UDim2.new(0, 14, 0, 56)
+	chips.Size = UDim2.new(1, -28, 0, 16)
 	chips.Parent = plate
 	local chipLayout = Instance.new("UIListLayout")
 	chipLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -132,13 +128,9 @@ function View.Create(regions)
 		stage.TextColor3 = Theme.Colors.Text
 		bar.Set(s.Fraction, s.IsMax and "MAX EVOLUTION" or string.format("%d / %d XP", s.XP, s.NextXP), s.StageColor)
 		if s.Mutation ~= "" then
-			mutation.Text = "RIFT MUTATION"
-			mutation.TextColor3 = Theme.Colors.MutationOn
 			mutationChip.Text = string.upper(s.Mutation)
 			mutationChip.TextColor3 = Theme.Colors.MutationOn
 		else
-			mutation.Text = "UNMUTATED"
-			mutation.TextColor3 = Theme.Colors.TextMuted
 			mutationChip.Text = "NO MUTATION"
 			mutationChip.TextColor3 = Theme.Colors.MutationOff
 		end
