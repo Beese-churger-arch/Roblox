@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 local Config = require(RS:WaitForChild("Config"))
 local Progression = require(script.Parent.Progression)
 local Remotes = RS:WaitForChild("Remotes")
@@ -270,6 +271,11 @@ function CombatService.Start()
 	BiteRemote.OnServerEvent:Connect(onBite)
 
 	local function setup(player)
+		if RunService:IsStudio() then
+			-- Studio-only test hook (like DebugBoss): a server script presses the bite as this player by bumping the attribute.
+			-- Clients cannot set server attributes, and this does not exist outside Studio.
+			player:GetAttributeChangedSignal("TestBite"):Connect(function() onBite(player) end)
+		end
 		player.CharacterAdded:Connect(function(char)
 			onCharacter(player, char)
 		end)

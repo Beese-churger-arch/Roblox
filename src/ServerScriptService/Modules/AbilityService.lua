@@ -305,6 +305,10 @@ end
 
 local function setup(player)
 	state[player] = {ReadyAt = 0, Token = 0}
+	if RunService:IsStudio() then
+		-- Studio-only test hook (like DebugBoss): a server script presses the ability as this player by bumping the attribute.
+		player:GetAttributeChangedSignal("TestAbility"):Connect(function() AbilityService.Activate(player) end)
+	end
 	player:GetAttributeChangedSignal("Stage"):Connect(function() onStage(player) end)
 	onStage(player) -- the Stage attribute may already be set
 	local function onCharacter(char)
