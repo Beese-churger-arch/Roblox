@@ -17,6 +17,9 @@
 -- The test changes the "Stage" attribute temporarily (this resets abilities) and restores it; it does not change saved XP
 -- except in case 4 (rewards for the two test players).
 local CASE = 0
+-- Contract question (open): Config.Mutations says XPMult applies to orb XP, but Progression.AddXP applies it to every award, boss rewards
+-- included. This is how case 4 judges the boss payout today; set it to false if AddXP is changed to apply the multiplier to orb XP only.
+local BOSS_REWARD_USES_MUTATION_MULT = true
 
 local Players = game:GetService("Players")
 local Config = require(game.ReplicatedStorage.Config)
@@ -27,6 +30,13 @@ local function check(name, cond, info) if not cond then fails += 1 end table.ins
 local function note(text) table.insert(out, "INFO " .. text) end
 local function near(a, b, eps) return math.abs(a - b) <= (eps or 0.001) end
 local function fmt(x) return string.format("%.2f", x) end
+local function xpMult(p) -- the XP multiplier of the player's mutation (1 if none)
+	local name = p:GetAttribute("Mutation") or ""
+	for _, m in ipairs(Config.Mutations) do
+		if m.Name == name then return m.XPMult end
+	end
+	return 1
+end
 local function finish() return table.concat(out, "\n") .. "\n" .. fails .. " failure(s)" end
 
 local function waitFor(cond, timeout)
@@ -270,20 +280,24 @@ local function case4(stomper, biter, seam)
 		return
 	end
 	if not ready(stomper, biter) then return end
-	for _, p in ipairs({stomper, biter}) do
-		if (p:GetAttribute("Mutation") or "") ~= "" then
-			note(p.Name .. " has a mutation (" .. tostring(p:GetAttribute("Mutation")) .. "), so reward amounts are scaled by its XP multiplier; the exact check is skipped")
-		end
-	end
-	local xp0 = {[stomper] = stomper:GetAttribute("XP"), [biter] = biter:GetAttribute("XP")}
 	setStage(stomper, 6)
 	setStage(biter, 1)
+	-- Every XP increase during the case is recorded per player, so the boss payout (always the largest, at least MinRewardXP) can be told
+	-- apart from orb or kill XP that arrives meanwhile. The XP attribute is floor(XP), so deltas are exact to within 1.
+	local deltas = {[stomper] = {}, [biter] = {}}
+	local conns = {}
+	local mult = {}
+	for _, p in ipairs({stomper, biter}) do mult[p] = BOSS_REWARD_USES_MUTATION_MULT and xpMult(p) or 1 end
+	local function payout(p) local m = 0; for _, d in ipairs(deltas[p]) do m = math.max(m, d) end return m end
+	local function otherXP(p) local sum = 0; for _, d in ipairs(deltas[p]) do sum += d end return sum - payout(p) end
 
 	-- From here on this case changes shared state: a heal loop (the boss attacks, so both players are kept alive) and the debug boss
 	-- attributes (left set, the next boss of the session would be this 40-health, 60 s one). withCleanup undoes both on every exit.
 	local healing = false
 	local function cleanup()
 		healing = false
+		for _, c in ipairs(conns) do c:Disconnect() end
+		table.clear(conns)
 		workspace:SetAttribute("DebugBossHealth", nil)
 		workspace:SetAttribute("DebugBossDuration", nil)
 		workspace:SetAttribute("DebugBoss", nil)
@@ -291,6 +305,14 @@ local function case4(stomper, biter, seam)
 	withCleanup(function()
 		healing = true
 		task.spawn(function() while healing do heal(stomper); heal(biter); task.wait(0.2) end end)
+		for _, p in ipairs({stomper, biter}) do
+			local last = p:GetAttribute("XP") or 0
+			table.insert(conns, p:GetAttributeChangedSignal("XP"):Connect(function()
+				local now = p:GetAttribute("XP") or 0
+				if now > last then table.insert(deltas[p], now - last) end
+				last = now
+			end))
+		end
 		workspace:SetAttribute("DebugBossHealth", 40)
 		workspace:SetAttribute("DebugBossDuration", 60)
 		workspace:SetAttribute("DebugBoss", true)
@@ -329,20 +351,23 @@ local function case4(stomper, biter, seam)
 		note(string.format("measured damage: stomper %s, biter %s, total %s", fmt(dStomp), fmt(dBite), fmt(dStomp + dBite)))
 
 		-- rewards arrive when the encounter ends
-		waitFor(function() return stomper:GetAttribute("XP") ~= xp0[stomper] and biter:GetAttribute("XP") ~= xp0[biter] end, 12)
+		waitFor(function() return payout(stomper) >= Config.Boss.MinRewardXP and payout(biter) >= Config.Boss.MinRewardXP end, 12)
 		healing = false
 		local total = dStomp + dBite
-		local gotS, gotB = stomper:GetAttribute("XP") - xp0[stomper], biter:GetAttribute("XP") - xp0[biter]
+		local gotS, gotB = payout(stomper), payout(biter)
 		local expS = BossService.RewardFor(dStomp, total, true, 2)
 		local expB = BossService.RewardFor(dBite, total, true, 2)
-		note(string.format("XP gained: stomper %d, biter %d (expected %d and %d)", gotS, gotB, expS, expB))
+		local pool = BossService.RewardPool(2)
+		note(string.format("boss payout: stomper %d (RewardFor %d x %.2f %s), biter %d (RewardFor %d x %.2f %s); other XP meanwhile: stomper %d, biter %d",
+			gotS, expS, mult[stomper], tostring(stomper:GetAttribute("Mutation") or ""), gotB, expB, mult[biter], tostring(biter:GetAttribute("Mutation") or ""), otherXP(stomper), otherXP(biter)))
 		check("both players were paid", gotS > 0 and gotB > 0, "stomper " .. gotS .. ", biter " .. gotB)
 		check("the stomper (Stomp damage only) got at least the minimum reward", gotS >= Config.Boss.MinRewardXP, "got " .. gotS)
 		check("the biter got more (bigger damage share)", gotB > gotS, "biter " .. gotB .. " vs stomper " .. gotS)
-		check("together they were paid no more than the pool", gotS + gotB <= BossService.RewardPool(2), "paid " .. (gotS + gotB) .. " of " .. BossService.RewardPool(2))
-		if (stomper:GetAttribute("Mutation") or "") == "" and (biter:GetAttribute("Mutation") or "") == "" then
-			check("the stomper's reward equals RewardFor with its measured damage", gotS == expS, "got " .. gotS .. " expected " .. expS)
-			check("the biter's reward equals RewardFor with its measured damage", gotB == expB, "got " .. gotB .. " expected " .. expB)
+		check("the stomper's payout is RewardFor(its damage) x its XP multiplier", math.abs(gotS - expS * mult[stomper]) <= 1.01, "got " .. gotS .. " expected " .. fmt(expS * mult[stomper]))
+		check("the biter's payout is RewardFor(its damage) x its XP multiplier", math.abs(gotB - expB * mult[biter]) <= 1.01, "got " .. gotB .. " expected " .. fmt(expB * mult[biter]))
+		check("payouts before mutation multipliers stay within the pool", gotS / mult[stomper] + gotB / mult[biter] <= pool + 2, "base total " .. fmt(gotS / mult[stomper] + gotB / mult[biter]) .. " of " .. pool)
+		if gotS + gotB > pool then
+			note(string.format("the total actually paid (%d) is above the %d pool because of mutation multipliers: the pool is a base-XP budget while AddXP applies XPMult to boss rewards (open contract question, see BOSS_REWARD_USES_MUTATION_MULT)", gotS + gotB, pool))
 		end
 	end, cleanup)
 end
@@ -359,8 +384,21 @@ local function fakePlayer(name, userId)
 	root.Name = "HumanoidRootPart"
 	root.Parent = model
 	local p = {Name = name, UserId = userId, Character = model}
+	local signals, live = {}, 0
+	function p:GetAttributeChangedSignal(k)
+		signals[k] = signals[k] or Instance.new("BindableEvent")
+		local ev = signals[k]
+		return {Connect = function(_, f)
+			live += 1
+			local c = ev.Event:Connect(f)
+			return {Disconnect = function() if c.Connected then live -= 1 end c:Disconnect() end}
+		end}
+	end
+	function p.Live() return live end
 	function p:SetAttribute(k, v)
+		local changed = attrs[k] ~= v
 		attrs[k] = v
+		if changed and signals[k] then signals[k]:Fire() end
 		if k == "Stage" and A.ByStage[v] then
 			attrs.AbilityName = A.ByStage[v].Name
 			attrs.AbilityReadyAt = 0
@@ -386,7 +424,7 @@ local function selftest()
 	-- case 4 with an error injected right after its heal loop and debug attributes are set
 	local s, b = fakePlayer("SelfTestStomper", -101), fakePlayer("SelfTestBiter", -102)
 	local _, hum = body(s)
-	local attrsSet, loopRunning = false, false
+	local attrsSet, loopRunning, listening = false, false, false
 	local ok4, err4 = pcall(case4, s, b, {
 		conflict = function() return nil end, -- ignore the scheduled boss encounter
 		fault = function()
@@ -394,15 +432,18 @@ local function selftest()
 			hum.Health = 10
 			task.wait(0.5)
 			loopRunning = hum.Health == hum.MaxHealth -- the heal loop restored it, so it is running
+			listening = s.Live() > 0 and b.Live() > 0
 			error("injected fault", 0)
 		end,
 	})
 	check("the fault was injected after the debug attributes were set", attrsSet)
 	check("the fault was injected while the heal loop was running", loopRunning)
+	check("the fault was injected while the XP listeners were connected", listening)
 	check("the injected error still reaches the caller", not ok4 and tostring(err4):find("injected fault", 1, true) ~= nil, tostring(err4))
 	check("DebugBossHealth is cleared after the error", workspace:GetAttribute("DebugBossHealth") == nil, tostring(workspace:GetAttribute("DebugBossHealth")))
 	check("DebugBossDuration is cleared after the error", workspace:GetAttribute("DebugBossDuration") == nil, tostring(workspace:GetAttribute("DebugBossDuration")))
 	check("DebugBoss is not left set after the error", workspace:GetAttribute("DebugBoss") ~= true, tostring(workspace:GetAttribute("DebugBoss")))
+	check("the XP listeners were disconnected after the error", s.Live() == 0 and b.Live() == 0, "live: " .. s.Live() .. ", " .. b.Live())
 	hum.Health = 10
 	task.wait(0.7) -- three heal ticks, if the loop were still running
 	check("the heal loop stopped after the error", hum.Health == 10, "health is " .. fmt(hum.Health) .. " (the loop is still healing)")
