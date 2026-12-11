@@ -7,6 +7,8 @@
 --   2  Bulwark against a real bite: 40% less damage, 20% slower, back to normal after 3s
 --   3  Pounce: the next bite after the leap does x1.5 once; a later bite does not
 --   4  Boss reward split when a Stomp contributes damage (a debug boss with 40 health; the rewards must match BossService.RewardFor)
+-- Timing: cases 1 to 3 happen far from the arena centre and can run any time. Case 4 refuses to run while a scheduled boss encounter
+-- is running or starts within 90 s (the first one starts 240 s after the server starts and lasts until about 520 s).
 -- Rules this test relies on: leave the server idle (no one biting or moving), and wait about 10 s after the clients join so the
 -- spawn shields end. Do NOT run case 4 on a session where a player's UserId is positive (your real account): it pays XP, and
 -- XP is saved. Local test players are normally Player1, Player2 with negative UserIds, and case 4 refuses to run otherwise.
@@ -238,6 +240,23 @@ local function case3()
 	heal(vic)
 end
 
+-- The scheduled world boss encounter starts FirstSpawnDelay seconds after the server starts (a WarningTime warning, then the boss),
+-- then every SpawnInterval. Case 4 spawns its own debug boss, so it must not overlap a scheduled encounter.
+local function bossConflict()
+	local B = Config.Boss
+	if workspace:FindFirstChild("HollowKing") then return "the Hollow King is active right now" end
+	local sinceFirst = workspace.DistributedGameTime - B.FirstSpawnDelay
+	if sinceFirst < 0 then
+		if -sinceFirst < 90 then return string.format("a scheduled boss encounter starts in about %d s", -sinceFirst) end
+	else
+		local into = sinceFirst % B.SpawnInterval
+		if into < B.WarningTime + B.Duration + 30 then return "a scheduled boss encounter should be running now" end
+		local untilNext = B.SpawnInterval - into
+		if untilNext < 90 then return string.format("a scheduled boss encounter starts in about %d s", untilNext) end
+	end
+	return nil
+end
+
 -- ===== Case 4: boss reward split when a Stomp contributes damage =====
 local function case4()
 	note("--- Case 4: boss reward split with Stomp damage ---")
@@ -248,8 +267,9 @@ local function case4()
 			return
 		end
 	end
-	if workspace:FindFirstChild("HollowKing") then
-		check("no boss is active", false, "a boss encounter is running; wait for it to end")
+	local conflict = bossConflict()
+	if conflict then
+		check("no scheduled boss encounter overlaps case 4", false, conflict .. ". Run case 4 within the first 150 s of the server, or after about 520 s")
 		return
 	end
 	if not ready(stomper, biter) then return end
