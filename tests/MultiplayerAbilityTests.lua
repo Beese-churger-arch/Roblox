@@ -2,7 +2,8 @@
 --   Test > Start Test Session > Server and Clients, with 2 players (Add Clients can add more; the first two by name are used).
 -- No client scripts are needed: the Studio-only attributes TestBite and TestAbility press the bite / ability as a player
 -- (CombatService.Start and AbilityService set them up when RunService:IsStudio()).
--- Set CASE below: 0 = all four (about 2 minutes, run it in pieces if execute_luau times out), or 1, 2, 3, 4.
+-- Set CASE below: 0 = all four (about 2 minutes, run it in pieces if execute_luau times out), or 1, 2, 3, 4,
+-- or "selftest" (needs no players and no clients, takes about 2 seconds): checks that the harness itself cleans up after an error.
 --   1  Tremor Stomp on a real player: damage is 40% of a bite, knockback ~6 studs away, 30% slow for 1s, nothing across a stage gap
 --   2  Bulwark against a real bite: 40% less damage, 20% slower, back to normal after 3s
 --   3  Pounce: the next bite after the leap does x1.5 once; a later bite does not
@@ -36,17 +37,6 @@ local function waitFor(cond, timeout)
 	end
 	return cond()
 end
-
-local list = Players:GetPlayers()
-table.sort(list, function(a, b) return a.Name < b.Name end)
-if #list < 2 then
-	table.insert(out, "ABORT: need two players. Use Test > Start Test Session > Server and Clients with 2 players.")
-	fails += 1
-	return finish()
-end
-local P1, P2 = list[1], list[2]
-note("players: " .. P1.Name .. " (UserId " .. P1.UserId .. ") and " .. P2.Name .. " (UserId " .. P2.UserId .. ")")
-local origStage = {[P1] = P1:GetAttribute("Stage"), [P2] = P2:GetAttribute("Stage")}
 
 -- ===== helpers =====
 local function body(p)
@@ -110,12 +100,20 @@ local function ready(...)
 	end
 	return true
 end
-local function restore() for p, s in pairs(origStage) do if s then p:SetAttribute("Stage", s) end end end
+local function restore(origStage) for p, st in pairs(origStage) do if st then p:SetAttribute("Stage", st) end end end
+
+-- Runs body(), then cleanup() on EVERY exit: a normal end, an early return or an error. An error is rethrown after the cleanup, so it
+-- still shows up as a failure; it just can no longer leave shared state behind (a heal loop, workspace attributes).
+local function withCleanup(body, cleanup)
+	local ok, err = pcall(body)
+	local cleaned, cleanupErr = pcall(cleanup)
+	if not ok then error(err, 0) end
+	if not cleaned then error(cleanupErr, 0) end
+end
 
 -- ===== Case 1: Tremor Stomp on a real player =====
-local function case1()
+local function case1(atk, vic)
 	note("--- Case 1: Tremor Stomp on a real player ---")
-	local atk, vic = P1, P2
 	if not ready(atk, vic) then return end
 	local def = A.ByStage[6]
 	setStage(atk, 6); setStage(vic, 6)
@@ -163,9 +161,8 @@ local function case1()
 end
 
 -- ===== Case 2: Bulwark against a real bite =====
-local function case2()
+local function case2(atk, vic)
 	note("--- Case 2: Bulwark against a real bite ---")
-	local atk, vic = P1, P2
 	if not ready(atk, vic) then return end
 	local def = A.ByStage[5]
 	setStage(atk, 5); setStage(vic, 5)
@@ -194,9 +191,8 @@ local function case2()
 end
 
 -- ===== Case 3: Pounce bonus on a real hit =====
-local function case3()
+local function case3(atk, vic)
 	note("--- Case 3: Pounce bonus on a real hit ---")
-	local atk, vic = P1, P2
 	if not ready(atk, vic) then return end
 	local def = A.ByStage[3]
 	setStage(atk, 3); setStage(vic, 3)
@@ -258,16 +254,17 @@ local function bossConflict()
 end
 
 -- ===== Case 4: boss reward split when a Stomp contributes damage =====
-local function case4()
+-- seam (test-only, used by the self-test): {conflict = function() -> string?, fault = function()} replaces the boss-schedule check and
+-- runs right after the heal loop and the debug boss attributes are set.
+local function case4(stomper, biter, seam)
 	note("--- Case 4: boss reward split with Stomp damage ---")
-	local stomper, biter = P1, P2
 	for _, p in ipairs({stomper, biter}) do
 		if p.UserId > 0 then
 			check("case 4 only runs for test players (negative UserId): the reward would be saved to a real account", false, p.Name .. " has UserId " .. p.UserId)
 			return
 		end
 	end
-	local conflict = bossConflict()
+	local conflict = (seam and seam.conflict or bossConflict)()
 	if conflict then
 		check("no scheduled boss encounter overlaps case 4", false, conflict .. ". Run case 4 within the first 150 s of the server, or after about 520 s")
 		return
@@ -281,71 +278,168 @@ local function case4()
 	local xp0 = {[stomper] = stomper:GetAttribute("XP"), [biter] = biter:GetAttribute("XP")}
 	setStage(stomper, 6)
 	setStage(biter, 1)
-	local healing = true
-	task.spawn(function() while healing do heal(stomper); heal(biter); task.wait(0.2) end end) -- the boss attacks; keep both alive
 
-	workspace:SetAttribute("DebugBossHealth", 40)
-	workspace:SetAttribute("DebugBossDuration", 60)
-	workspace:SetAttribute("DebugBoss", true)
-	local boss
-	waitFor(function() boss = workspace:FindFirstChild("HollowKing"); return boss ~= nil end, 20)
-	check("the debug boss spawned", boss ~= nil)
-	if not boss then healing = false; return end
-	task.wait(Config.Boss.RiseTime + 1.5)
-	local center = boss:GetPivot().Position
-	place(stomper, Vector3.new(center.X + 20, 3.2, center.Z), Vector3.new(center.X, 3.2, center.Z))
-	place(biter, Vector3.new(center.X - 9, 3.2, center.Z), Vector3.new(center.X, 3.2, center.Z))
-	task.wait(0.4)
-
-	local function bossHealth() return (boss.Parent and boss:GetAttribute("Health")) or 0 end
-	-- The boss health attribute is broadcast a few times a second, so poll for the drop instead of waiting a fixed time.
-	local function dropped(prev) return waitFor(function() return bossHealth() < prev - 0.001 end, 2.5) end
-	local h0 = bossHealth()
-	check("boss starts at 40 health", near(h0, 40, 0.01), "health " .. tostring(h0))
-	check("Tremor Stomp fires at the boss", ability(stomper))
-	dropped(h0)
-	local h1 = bossHealth()
-	local dStomp = h0 - h1
-	check("the stomp hurt the boss", dStomp > 0, "health " .. tostring(h0) .. " -> " .. tostring(h1))
-	local dBite, tries = 0, 0
-	while bossHealth() > 0 and tries < 12 do
-		local before = bossHealth()
-		press(biter, "TestBite")
-		dropped(before)
-		task.wait(0.8) -- longer than the bite cooldown
-		dBite += before - bossHealth()
-		tries += 1
+	-- From here on this case changes shared state: a heal loop (the boss attacks, so both players are kept alive) and the debug boss
+	-- attributes (left set, the next boss of the session would be this 40-health, 60 s one). withCleanup undoes both on every exit.
+	local healing = false
+	local function cleanup()
+		healing = false
+		workspace:SetAttribute("DebugBossHealth", nil)
+		workspace:SetAttribute("DebugBossDuration", nil)
+		workspace:SetAttribute("DebugBoss", nil)
 	end
-	check("the boss was defeated", bossHealth() <= 0, "health " .. tostring(bossHealth()) .. " after " .. tries .. " bites")
-	note(string.format("measured damage: stomper %s, biter %s, total %s", fmt(dStomp), fmt(dBite), fmt(dStomp + dBite)))
+	withCleanup(function()
+		healing = true
+		task.spawn(function() while healing do heal(stomper); heal(biter); task.wait(0.2) end end)
+		workspace:SetAttribute("DebugBossHealth", 40)
+		workspace:SetAttribute("DebugBossDuration", 60)
+		workspace:SetAttribute("DebugBoss", true)
+		if seam and seam.fault then seam.fault() end
 
-	-- rewards arrive when the encounter ends
-	waitFor(function() return stomper:GetAttribute("XP") ~= xp0[stomper] and biter:GetAttribute("XP") ~= xp0[biter] end, 12)
-	healing = false
-	local total = dStomp + dBite
-	local gotS, gotB = stomper:GetAttribute("XP") - xp0[stomper], biter:GetAttribute("XP") - xp0[biter]
-	local expS = BossService.RewardFor(dStomp, total, true, 2)
-	local expB = BossService.RewardFor(dBite, total, true, 2)
-	note(string.format("XP gained: stomper %d, biter %d (expected %d and %d)", gotS, gotB, expS, expB))
-	check("both players were paid", gotS > 0 and gotB > 0, "stomper " .. gotS .. ", biter " .. gotB)
-	check("the stomper (Stomp damage only) got at least the minimum reward", gotS >= Config.Boss.MinRewardXP, "got " .. gotS)
-	check("the biter got more (bigger damage share)", gotB > gotS, "biter " .. gotB .. " vs stomper " .. gotS)
-	check("together they were paid no more than the pool", gotS + gotB <= BossService.RewardPool(2), "paid " .. (gotS + gotB) .. " of " .. BossService.RewardPool(2))
-	if (stomper:GetAttribute("Mutation") or "") == "" and (biter:GetAttribute("Mutation") or "") == "" then
-		check("the stomper's reward equals RewardFor with its measured damage", gotS == expS, "got " .. gotS .. " expected " .. expS)
-		check("the biter's reward equals RewardFor with its measured damage", gotB == expB, "got " .. gotB .. " expected " .. expB)
-	end
-	workspace:SetAttribute("DebugBossHealth", nil)
-	workspace:SetAttribute("DebugBossDuration", nil)
+		local boss
+		waitFor(function() boss = workspace:FindFirstChild("HollowKing"); return boss ~= nil end, 20)
+		check("the debug boss spawned", boss ~= nil)
+		if not boss then return end
+		task.wait(Config.Boss.RiseTime + 1.5)
+		local center = boss:GetPivot().Position
+		place(stomper, Vector3.new(center.X + 20, 3.2, center.Z), Vector3.new(center.X, 3.2, center.Z))
+		place(biter, Vector3.new(center.X - 9, 3.2, center.Z), Vector3.new(center.X, 3.2, center.Z))
+		task.wait(0.4)
+
+		local function bossHealth() return (boss.Parent and boss:GetAttribute("Health")) or 0 end
+		-- The boss health attribute is broadcast a few times a second, so poll for the drop instead of waiting a fixed time.
+		local function dropped(prev) return waitFor(function() return bossHealth() < prev - 0.001 end, 2.5) end
+		local h0 = bossHealth()
+		check("boss starts at 40 health", near(h0, 40, 0.01), "health " .. tostring(h0))
+		check("Tremor Stomp fires at the boss", ability(stomper))
+		dropped(h0)
+		local h1 = bossHealth()
+		local dStomp = h0 - h1
+		check("the stomp hurt the boss", dStomp > 0, "health " .. tostring(h0) .. " -> " .. tostring(h1))
+		local dBite, tries = 0, 0
+		while bossHealth() > 0 and tries < 12 do
+			local before = bossHealth()
+			press(biter, "TestBite")
+			dropped(before)
+			task.wait(0.8) -- longer than the bite cooldown
+			dBite += before - bossHealth()
+			tries += 1
+		end
+		check("the boss was defeated", bossHealth() <= 0, "health " .. tostring(bossHealth()) .. " after " .. tries .. " bites")
+		note(string.format("measured damage: stomper %s, biter %s, total %s", fmt(dStomp), fmt(dBite), fmt(dStomp + dBite)))
+
+		-- rewards arrive when the encounter ends
+		waitFor(function() return stomper:GetAttribute("XP") ~= xp0[stomper] and biter:GetAttribute("XP") ~= xp0[biter] end, 12)
+		healing = false
+		local total = dStomp + dBite
+		local gotS, gotB = stomper:GetAttribute("XP") - xp0[stomper], biter:GetAttribute("XP") - xp0[biter]
+		local expS = BossService.RewardFor(dStomp, total, true, 2)
+		local expB = BossService.RewardFor(dBite, total, true, 2)
+		note(string.format("XP gained: stomper %d, biter %d (expected %d and %d)", gotS, gotB, expS, expB))
+		check("both players were paid", gotS > 0 and gotB > 0, "stomper " .. gotS .. ", biter " .. gotB)
+		check("the stomper (Stomp damage only) got at least the minimum reward", gotS >= Config.Boss.MinRewardXP, "got " .. gotS)
+		check("the biter got more (bigger damage share)", gotB > gotS, "biter " .. gotB .. " vs stomper " .. gotS)
+		check("together they were paid no more than the pool", gotS + gotB <= BossService.RewardPool(2), "paid " .. (gotS + gotB) .. " of " .. BossService.RewardPool(2))
+		if (stomper:GetAttribute("Mutation") or "") == "" and (biter:GetAttribute("Mutation") or "") == "" then
+			check("the stomper's reward equals RewardFor with its measured damage", gotS == expS, "got " .. gotS .. " expected " .. expS)
+			check("the biter's reward equals RewardFor with its measured damage", gotB == expB, "got " .. gotB .. " expected " .. expB)
+		end
+	end, cleanup)
 end
 
-local cases = {case1, case2, case3, case4}
+-- ===== Self-test of the harness (CASE = "selftest"): needs no players =====
+-- A stand-in for a Player with just what the cases use, publishing the ability attributes the way AbilityService does.
+local function fakePlayer(name, userId)
+	local attrs = {}
+	local model = Instance.new("Model")
+	model.Name = name
+	local hum = Instance.new("Humanoid")
+	hum.Parent = model
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Parent = model
+	local p = {Name = name, UserId = userId, Character = model}
+	function p:SetAttribute(k, v)
+		attrs[k] = v
+		if k == "Stage" and A.ByStage[v] then
+			attrs.AbilityName = A.ByStage[v].Name
+			attrs.AbilityReadyAt = 0
+		end
+	end
+	function p:GetAttribute(k) return attrs[k] end
+	return p
+end
+
+local function selftest()
+	note("--- Self-test: the harness must clean up after an error ---")
+	-- withCleanup itself
+	local log = {}
+	withCleanup(function() table.insert(log, "body") end, function() table.insert(log, "cleanup") end)
+	check("withCleanup runs the cleanup after a normal body", table.concat(log, ",") == "body,cleanup", table.concat(log, ","))
+	log = {}
+	withCleanup(function() table.insert(log, "body"); return end, function() table.insert(log, "cleanup") end)
+	check("withCleanup runs the cleanup after an early return", table.concat(log, ",") == "body,cleanup", table.concat(log, ","))
+	log = {}
+	local ok, err = pcall(withCleanup, function() table.insert(log, "body"); error("boom", 0) end, function() table.insert(log, "cleanup") end)
+	check("withCleanup runs the cleanup when the body errors, and rethrows the error", not ok and err == "boom" and table.concat(log, ",") == "body,cleanup", tostring(err) .. " / " .. table.concat(log, ","))
+
+	-- case 4 with an error injected right after its heal loop and debug attributes are set
+	local s, b = fakePlayer("SelfTestStomper", -101), fakePlayer("SelfTestBiter", -102)
+	local _, hum = body(s)
+	local attrsSet, loopRunning = false, false
+	local ok4, err4 = pcall(case4, s, b, {
+		conflict = function() return nil end, -- ignore the scheduled boss encounter
+		fault = function()
+			attrsSet = workspace:GetAttribute("DebugBossHealth") == 40 and workspace:GetAttribute("DebugBossDuration") == 60
+			hum.Health = 10
+			task.wait(0.5)
+			loopRunning = hum.Health == hum.MaxHealth -- the heal loop restored it, so it is running
+			error("injected fault", 0)
+		end,
+	})
+	check("the fault was injected after the debug attributes were set", attrsSet)
+	check("the fault was injected while the heal loop was running", loopRunning)
+	check("the injected error still reaches the caller", not ok4 and tostring(err4):find("injected fault", 1, true) ~= nil, tostring(err4))
+	check("DebugBossHealth is cleared after the error", workspace:GetAttribute("DebugBossHealth") == nil, tostring(workspace:GetAttribute("DebugBossHealth")))
+	check("DebugBossDuration is cleared after the error", workspace:GetAttribute("DebugBossDuration") == nil, tostring(workspace:GetAttribute("DebugBossDuration")))
+	check("DebugBoss is not left set after the error", workspace:GetAttribute("DebugBoss") ~= true, tostring(workspace:GetAttribute("DebugBoss")))
+	hum.Health = 10
+	task.wait(0.7) -- three heal ticks, if the loop were still running
+	check("the heal loop stopped after the error", hum.Health == 10, "health is " .. fmt(hum.Health) .. " (the loop is still healing)")
+	workspace:SetAttribute("DebugBossHealth", nil)
+	workspace:SetAttribute("DebugBossDuration", nil)
+	workspace:SetAttribute("DebugBoss", nil)
+	for _, p in ipairs({s, b}) do p.Character:Destroy() end
+end
+
+if CASE == "selftest" then
+	selftest()
+	return finish()
+end
+
+local list = Players:GetPlayers()
+table.sort(list, function(a, b) return a.Name < b.Name end)
+if #list < 2 then
+	table.insert(out, "ABORT: need two players. Use Test > Start Test Session > Server and Clients with 2 players.")
+	fails += 1
+	return finish()
+end
+local P1, P2 = list[1], list[2]
+note("players: " .. P1.Name .. " (UserId " .. P1.UserId .. ") and " .. P2.Name .. " (UserId " .. P2.UserId .. ")")
+local origStage = {[P1] = P1:GetAttribute("Stage"), [P2] = P2:GetAttribute("Stage")}
+
+local cases = {
+	function() case1(P1, P2) end,
+	function() case2(P1, P2) end,
+	function() case3(P1, P2) end,
+	function() case4(P1, P2) end,
+}
 for i, fn in ipairs(cases) do
 	if CASE == 0 or CASE == i then
 		local ok, err = pcall(fn)
 		if not ok then check("case " .. i .. " ran without an error", false, tostring(err)) end
 	end
 end
-restore()
+restore(origStage)
 note("stages restored; evolving from the case 4 reward (if it ran) replaces the stage override anyway")
 return finish()
