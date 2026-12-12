@@ -17,8 +17,9 @@
 -- The test changes the "Stage" attribute temporarily (this resets abilities) and restores it; it does not change saved XP
 -- except in case 4 (rewards for the two test players).
 local CASE = 0
--- Contract question (open): Config.Mutations says XPMult applies to orb XP, but Progression.AddXP applies it to every award, boss rewards
--- included. This is how case 4 judges the boss payout today; set it to false if AddXP is changed to apply the multiplier to orb XP only.
+-- Decided 2026-12-10 (Game Bible, Mutations): a mutation's XP multiplier applies to ALL XP, boss rewards included, and the boss reward pool
+-- is a budget of base XP. So case 4 expects payout = RewardFor x multiplier and checks the pool on base XP. Set this to false only if
+-- Progression.AddXP is ever changed to apply the multiplier to orb XP only.
 local BOSS_REWARD_USES_MUTATION_MULT = true
 
 local Players = game:GetService("Players")
@@ -367,7 +368,7 @@ local function case4(stomper, biter, seam)
 		check("the biter's payout is RewardFor(its damage) x its XP multiplier", math.abs(gotB - expB * mult[biter]) <= 1.01, "got " .. gotB .. " expected " .. fmt(expB * mult[biter]))
 		check("payouts before mutation multipliers stay within the pool", gotS / mult[stomper] + gotB / mult[biter] <= pool + 2, "base total " .. fmt(gotS / mult[stomper] + gotB / mult[biter]) .. " of " .. pool)
 		if gotS + gotB > pool then
-			note(string.format("the total actually paid (%d) is above the %d pool because of mutation multipliers: the pool is a base-XP budget while AddXP applies XPMult to boss rewards (open contract question, see BOSS_REWARD_USES_MUTATION_MULT)", gotS + gotB, pool))
+			note(string.format("the total actually paid (%d) is above the %d pool because of mutation multipliers: by design the pool is a base-XP budget and AddXP applies XPMult to boss rewards", gotS + gotB, pool))
 		end
 	end, cleanup)
 end
