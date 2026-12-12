@@ -14,7 +14,8 @@ Config.Stages = {
 }
 
 -- Mutations, rarest first. Chance is percent per roll; rolls are mutually exclusive.
--- XPMult applies to orb XP. Speed/Bite are small combat bonuses.
+-- XPMult multiplies all XP the player earns (orbs, kills and boss rewards, in Progression.AddXP). Open design question: orb XP only?
+-- See TECHNICAL_DESIGN.md open question 5. Speed/Bite are small combat bonuses.
 -- A mutation is permanent once obtained (rolled on evolve while the player has none).
 Config.Mutations = {
 	{Name = "Celestial", Chance = 0.1, XPMult = 2.5,  Speed = 0.05, Bite = 0.10},
