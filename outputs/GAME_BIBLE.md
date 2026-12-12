@@ -94,6 +94,8 @@ Permanent mutation rolls are an **approved direction for now**. The persistence 
 | Volatile | 1% | 1.75× XP; +8% bite damage | Glowing fissures |
 | Celestial | 0.1% | 2.5× XP; +10% bite damage; +5% movement | Restrained cosmic aura |
 
+**XP multipliers apply to all XP a player earns** (orbs, kills and boss rewards; decided 2026-12-10). The world boss reward pool is a budget of base XP: a mutated player is paid the multiplier on top, so the total paid can exceed the pool.
+
 All rates, bonuses, and visuals are proposals. Mutation visuals should evolve with the creature while leaving its stage recognizable.
 
 ## Bosses
