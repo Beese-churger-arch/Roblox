@@ -46,7 +46,8 @@ function BossService.RewardPool(participants)
 end
 
 -- Everyone who dealt damage is guaranteed a base amount first, then the rest of the pool is split by damage share,
--- so the total paid out can never exceed the pool. The base is MinRewardXP, or pool / participants when the
+-- so the total of these base rewards can never exceed the pool: the pool is a budget of base XP. Progression.AddXP then applies each
+-- player's mutation XP multiplier, by design (Game Bible, Mutations), so what is actually paid can be higher. The base is MinRewardXP, or pool / participants when the
 -- pool is too small to give everyone the minimum (more than 15 participants).
 function BossService.RewardFor(damage, total, defeated, participants)
 	if damage <= 0 or total <= 0 then return 0 end
