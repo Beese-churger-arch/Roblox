@@ -4,6 +4,7 @@
 -- Sits in regions.Vitals, right of the HealthBar (half the row, 20 design px tall).
 local Theme = require(script.Parent.Parent.Theme)
 local Components = require(script.Parent.Parent.Components)
+local AbilityIcons = require(script.Parent.Parent.AbilityIcons)
 
 local View = {}
 function View.Create(regions)
@@ -24,8 +25,17 @@ function View.Create(regions)
 	fill.Size = UDim2.new(1, 0, 1, 0)
 	fill.Parent = chip
 	Components.Corner(fill) -- ClipsDescendants clips to the rectangle, not the rounded corners
+	local iconBox = Instance.new("Frame") -- holds the ability icon (14 design px square), redrawn when the ability changes
+	iconBox.Name = "Icon"
+	iconBox.BackgroundTransparency = 1
+	iconBox.AnchorPoint = Vector2.new(0, 0.5)
+	iconBox.Position = UDim2.new(0, 7, 0.5, 0)
+	iconBox.Size = UDim2.new(0, AbilityIcons.Size, 0, AbilityIcons.Size)
+	iconBox.ZIndex = 2
+	iconBox.Parent = chip
+	local icon, iconName
 	local text = Components.Label(chip, {
-		Name = "AbilityText", Position = UDim2.new(0, 6, 0, 0), Size = UDim2.new(1, -12, 1, 0), ZIndex = 2,
+		Name = "AbilityText", Position = UDim2.new(0, 26, 0, 0), Size = UDim2.new(1, -32, 1, 0), ZIndex = 2,
 		Font = Theme.Fonts.Heading, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
@@ -37,6 +47,13 @@ function View.Create(regions)
 		end
 		chip.Visible = true
 		local ready = s.Remaining <= 0.05
+		local tint = ready and Theme.Colors.Text or Theme.Colors.TextDim
+		if s.Name ~= iconName then
+			iconName = s.Name
+			iconBox:ClearAllChildren()
+			icon = AbilityIcons.Draw(iconBox, s.Name, tint)
+		end
+		if icon then icon.SetColor(tint) end
 		local key = s.Key ~= "" and ("[" .. s.Key .. "] ") or ""
 		if ready then
 			text.Text = key .. string.upper(s.Name) .. " · READY"
