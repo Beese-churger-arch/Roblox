@@ -33,6 +33,10 @@ local vitals = gui.Bottom:FindFirstChild("Vitals")
 local healthBar = vitals and vitals:FindFirstChild("HealthBar")
 local abilityChip = vitals and vitals:FindFirstChild("AbilityChip")
 check("Vitals has HealthBar and AbilityChip", healthBar ~= nil and abilityChip ~= nil)
+if abilityChip and abilityChip.Visible then
+	local iconBox = abilityChip:FindFirstChild("Icon")
+	check("AbilityChip shows an icon for the current ability", iconBox ~= nil and #iconBox:GetChildren() > 0, "ability: " .. tostring(player:GetAttribute("AbilityName")))
+end
 if healthBar and abilityChip then
 	check("HealthBar and AbilityChip sit side by side without overlapping", healthBar.AbsolutePosition.X + healthBar.AbsoluteSize.X <= abilityChip.AbsolutePosition.X + 1)
 	check("HealthBar and AbilityChip are on the same row", math.abs(healthBar.AbsolutePosition.Y - abilityChip.AbsolutePosition.Y) < 2)
