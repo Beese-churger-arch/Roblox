@@ -35,7 +35,15 @@ local abilityChip = vitals and vitals:FindFirstChild("AbilityChip")
 check("Vitals has HealthBar and AbilityChip", healthBar ~= nil and abilityChip ~= nil)
 if abilityChip and abilityChip.Visible then
 	local iconBox = abilityChip:FindFirstChild("Icon")
-	check("AbilityChip shows an icon for the current ability", iconBox ~= nil and #iconBox:GetChildren() > 0, "ability: " .. tostring(player:GetAttribute("AbilityName")))
+	local current = player:GetAttribute("AbilityName")
+	check("AbilityChip icon is the one for the current ability", iconBox ~= nil and iconBox:GetAttribute("Ability") == current and #iconBox:GetChildren() > 0,
+		"ability " .. tostring(current) .. ", icon for " .. tostring(iconBox and iconBox:GetAttribute("Ability")))
+	-- the whole icon is tinted like the text (bright when ready, dim while cooling), not just one pixel
+	local tint, same = abilityChip.AbilityText.TextColor3, true
+	for _, f in ipairs(iconBox and iconBox:GetChildren() or {}) do
+		if f.BackgroundColor3 ~= tint then same = false end
+	end
+	check("every pixel of the AbilityChip icon has the text tint", same)
 end
 if healthBar and abilityChip then
 	check("HealthBar and AbilityChip sit side by side without overlapping", healthBar.AbsolutePosition.X + healthBar.AbsoluteSize.X <= abilityChip.AbsolutePosition.X + 1)
