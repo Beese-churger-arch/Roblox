@@ -50,6 +50,7 @@ function View.Create(regions)
 		local tint = ready and Theme.Colors.Text or Theme.Colors.TextDim
 		if s.Name ~= iconName then
 			iconName = s.Name
+			iconBox:SetAttribute("Ability", s.Name) -- which ability the drawn icon is for (read by tests)
 			iconBox:ClearAllChildren()
 			icon = AbilityIcons.Draw(iconBox, s.Name, tint)
 		end

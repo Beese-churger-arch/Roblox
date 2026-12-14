@@ -49,6 +49,10 @@ local box = Instance.new("Frame")
 local drawn = Icons.Draw(box, "Crown Surge", Color3.new(1, 1, 1))
 check("Draw makes one Frame per rectangle", #box:GetChildren() == #Icons.Rects(Icons.Rows["Crown Surge"]), #box:GetChildren() .. " frames")
 drawn.SetColor(Color3.new(1, 0, 0))
-check("SetColor recolours every Frame", box:GetChildren()[1].BackgroundColor3 == Color3.new(1, 0, 0))
+local allRed = true
+for _, f in ipairs(box:GetChildren()) do
+	if f.BackgroundColor3 ~= Color3.new(1, 0, 0) then allRed = false end
+end
+check("SetColor recolours every Frame", allRed and #box:GetChildren() > 1)
 box:Destroy()
 return table.concat(out, "\n") .. "\n" .. fails .. " failure(s)"
