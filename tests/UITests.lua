@@ -36,6 +36,9 @@ check("Vitals has HealthBar and AbilityChip", healthBar ~= nil and abilityChip ~
 if abilityChip and abilityChip.Visible then
 	local iconBox = abilityChip:FindFirstChild("Icon")
 	local current = player:GetAttribute("AbilityName")
+	-- the controller refreshes the chip 10 times a second, so after an ability change give the icon up to 0.6 s to catch up
+	local waited = os.clock()
+	while iconBox and iconBox:GetAttribute("Ability") ~= current and os.clock() - waited < 0.6 do task.wait(0.05) end
 	check("AbilityChip icon is the one for the current ability", iconBox ~= nil and iconBox:GetAttribute("Ability") == current and #iconBox:GetChildren() > 0,
 		"ability " .. tostring(current) .. ", icon for " .. tostring(iconBox and iconBox:GetAttribute("Ability")))
 	-- the whole icon is tinted like the text (bright when ready, dim while cooling), not just one pixel
